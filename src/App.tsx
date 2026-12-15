@@ -97,9 +97,9 @@ function StatGrid({ data }: { data: OverviewData }) {
   return (
     <div className="stat-grid">
       <div className="stat lead"><span>{t('stat.total')}</span><strong><SplitAmount value={formatCkb(data.totalCapacity)} /></strong><small>{t('stat.totalHint')}</small></div>
-      <div className="stat"><span>{t('stat.free')}</span><strong><SplitAmount value={formatCkb(data.freeCapacity)} /></strong></div>
+      <div className="stat"><span>{t('stat.free')}</span><strong><SplitAmount value={formatCkb(data.freeCapacity)} /></strong><small>{t('stat.freeHint')}</small></div>
+      <div className="stat"><span>{t('stat.locked')}</span><strong><SplitAmount value={formatCkb(data.protocolLocked)} /></strong><small>{t('stat.lockedHint')}</small></div>
       <div className="stat"><span>{t('stat.occupied')}</span><strong><SplitAmount value={formatCkb(data.occupiedCapacity)} /></strong></div>
-      <div className="stat"><span>live cells</span><strong>{data.liveCellsCount}</strong></div>
     </div>
   );
 }

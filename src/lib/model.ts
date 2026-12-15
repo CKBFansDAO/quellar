@@ -24,6 +24,8 @@ export interface OverviewData {
   totalCapacity: bigint;
   freeCapacity: bigint;
   occupiedCapacity: bigint;
+  /** 只读资产 cell 中超出最低占用的 capacity（如 DAO 存款本金）= total - free - occupied */
+  protocolLocked: bigint;
   liveCellsCount: number;
   pendingTxCount: number;
   assets: AssetGroup[];

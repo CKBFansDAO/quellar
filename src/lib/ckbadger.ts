@@ -185,8 +185,8 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey):
   const plain = simpleGroup(
     cells.filter((cell) => cell.class === 'plain'),
     'ckb',
-    t('assetdata.freeCkb'),
-    t('assetdata.plainMerge'),
+    t('assetdata.plainCells'),
+    t('assetdata.plainCellsSub'),
     true,
   );
   const dao = simpleGroup(
@@ -222,15 +222,19 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey):
     t('assetdata.defaultExcluded'),
   );
 
+  const totalCapacity = BigInt(holdings.balance || summary.balance);
+  const freeCapacity = BigInt(holdings.otherCellsFreeCapacity);
+  const occupiedCapacity = BigInt(holdings.occupiedCapacity || summary.commonKnowledgeSize);
   return {
     address,
     network,
     source: 'ckbadger',
     lockName: summary.lockScriptInfo?.name ?? t('lock.unknown'),
     lockDeprecated: Boolean(summary.lockScriptInfo?.deprecated),
-    totalCapacity: BigInt(holdings.balance || summary.balance),
-    freeCapacity: BigInt(holdings.otherCellsFreeCapacity),
-    occupiedCapacity: BigInt(holdings.occupiedCapacity || summary.commonKnowledgeSize),
+    totalCapacity,
+    freeCapacity,
+    occupiedCapacity,
+    protocolLocked: totalCapacity - freeCapacity - occupiedCapacity,
     liveCellsCount: holdings.liveCellsCount || summary.liveCellsCount,
     pendingTxCount: summary.pendingSummary?.txCount ?? 0,
     assets: [...token, ...objects, ...plain],

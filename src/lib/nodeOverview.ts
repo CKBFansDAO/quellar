@@ -59,6 +59,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
 
   let total = 0n;
   let occupied = 0n;
+  let free = 0n;
   const tokenMap = new Map<string, AssetGroup>();
   const tokenAmounts = new Map<string, bigint>();
   const objectMap = new Map<string, AssetGroup>();
@@ -73,12 +74,14 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     const capacity = BigInt(cell.cellOutput.capacity);
     const outputData = cell.outputData ?? '0x';
     total += capacity;
-    occupied += BigInt(cell.cellOutput.occupiedSize + hexByteLength(outputData)) * SHANNONS_PER_BYTE;
+    const cellOccupied = BigInt(cell.cellOutput.occupiedSize + hexByteLength(outputData)) * SHANNONS_PER_BYTE;
+    occupied += cellOccupied;
 
     const type = cell.cellOutput.type;
     if (!type) {
       plainCapacity += capacity;
       plainCount += 1;
+      free += capacity - cellOccupied;
       continue;
     }
 
@@ -93,6 +96,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
         standard: 'xudt',
       }, capacity);
       tokenAmounts.set(id, (tokenAmounts.get(id) ?? 0n) + ccc.udtBalanceFrom(outputData));
+      free += capacity - cellOccupied;
       continue;
     }
 
@@ -115,6 +119,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
         reason: t('assetdata.mnftLockedExcluded'),
         standard: 'm-nft',
       }, capacity);
+      free += capacity - cellOccupied;
       continue;
     }
 
@@ -144,8 +149,8 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     assets.push({
       id: 'plain',
       kind: 'ckb',
-      name: t('assetdata.freeCkb'),
-      subtitle: t('assetdata.plainNode'),
+      name: t('assetdata.plainCells'),
+      subtitle: t('assetdata.plainCellsNode'),
       capacity: plainCapacity,
       cellCount: plainCount,
       migratable: true,
@@ -185,8 +190,9 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     lockName: lockInfo.name,
     lockDeprecated: lockInfo.deprecated,
     totalCapacity: total,
-    freeCapacity: total - occupied,
+    freeCapacity: free,
     occupiedCapacity: occupied,
+    protocolLocked: total - free - occupied,
     liveCellsCount: cells.length,
     pendingTxCount: 0,
     assets,
