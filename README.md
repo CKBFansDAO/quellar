@@ -16,7 +16,7 @@ A backend-free CKB asset overview and lock migration tool. Connect your wallet, 
 ## Safety model
 
 - **No backend.** Everything runs in your browser. No keys, no uploads — receipts live in your browser's local storage only.
-- **Indexing is not construction.** [CKBadger](https://ckbadger.com) is used for display names and aggregation only; transaction construction always re-reads live cells through CCC / CKB node RPC.
+- **Indexing is not construction.** [CKBadger](https://github.com/janx/ckbadger) is used for display names and aggregation only; transaction construction always re-reads live cells through CCC / CKB node RPC.
 - **Unknown typed cells are never silently migrated.** Anything the engine cannot apply a conservation rule to (DAO, identity assets, contract/Type ID cells, unparsable or non-standard protocols) is explicitly listed as excluded — never dropped, never guessed.
 
 ## Current migration scope

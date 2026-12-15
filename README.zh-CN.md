@@ -16,7 +16,7 @@
 ## 安全模型
 
 - **无后端。** 一切在浏览器本地运行。不托管私钥，不上传数据——回执只存在浏览器 local storage。
-- **索引不是构造依据。** [CKBadger](https://ckbadger.com) 仅用于名称与聚合展示；交易构造始终通过 CCC / CKB 节点 RPC 重新读取 live cells。
+- **索引不是构造依据。** [CKBadger](https://github.com/janx/ckbadger) 仅用于名称与聚合展示；交易构造始终通过 CCC / CKB 节点 RPC 重新读取 live cells。
 - **未知 typed cells 绝不静默迁移。** 任何引擎无法套用守恒规则的资产（DAO、身份资产、合约/Type ID cells、无法解析或非标准协议）都会被明确列为排除项——不丢弃、不猜测。
 
 ## 当前迁移范围
