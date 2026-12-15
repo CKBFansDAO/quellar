@@ -398,3 +398,8 @@ span.fraction {
 /* 小字号语境（资产行、地址余额）比例稍微放大，避免小数不可读 */
 .asset-amount .fraction, .wa-balance .fraction { font-size: 0.76em; }
 .asset-amount .fraction-unit, .wa-balance .fraction-unit { font-size: 0.85em; }
+
+/* 数据源徽章同时作为地址浏览器外链 */
+a.badge-link { text-decoration: none; transition: filter .15s ease, transform .15s ease; }
+a.badge-link:hover { filter: brightness(0.94); transform: translateY(-1px); }
+a.badge-link::after { content: '↗'; margin-left: 3px; font-size: 0.85em; opacity: 0.75; }

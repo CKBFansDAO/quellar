@@ -58,3 +58,7 @@ export function hexByteLength(hex: string): number {
 export function explorerTxUrl(network: string, txHash: string): string {
   return `https://explorer.ckbccc.com/${network}/tx/${txHash}`;
 }
+
+export function explorerAddressUrl(network: string, address: string): string {
+  return `https://explorer.ckbccc.com/${network}/address/${address}`;
+}

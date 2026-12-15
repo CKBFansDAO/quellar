@@ -3,7 +3,7 @@ import { ccc } from '@ckb-ccc/connector-react';
 import type { NetworkKey, OverviewData } from './lib/model';
 import { fetchOverview, networkFromClient } from './lib/overview';
 import { identifyLock } from './lib/nodeOverview';
-import { formatCkb, shortAddress } from './lib/model';
+import { explorerAddressUrl, formatCkb, shortAddress } from './lib/model';
 import { MigrationPanel } from './MigrationPanel';
 import { setLang, t, useLang } from './lib/i18n';
 import { SplitAmount } from './SplitAmount';
@@ -294,7 +294,7 @@ export default function App() {
             <section className="panel">
               <div className="panel-head">
                 <div className="panel-title"><h2>{t('assets.title')}</h2><p><span className="mono">{shortAddress(overview.address)}</span> · {overview.lockName}</p></div>
-                <span className={`badge ${overview.source === 'ckbadger' ? 'blue' : 'orange'}`}>{overview.source === 'ckbadger' ? 'CKBadger' : t('assets.fallback')}</span>
+                <a className={`badge badge-link ${overview.source === 'ckbadger' ? 'blue' : 'orange'}`} href={explorerAddressUrl(network, overview.address)} target="_blank" rel="noreferrer" title={overview.address}>{overview.source === 'ckbadger' ? 'CKBadger' : t('assets.fallback')}</a>
               </div>
               <StatGrid data={overview} />
               <div className="asset-list">
