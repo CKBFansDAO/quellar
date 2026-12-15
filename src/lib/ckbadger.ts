@@ -1,0 +1,240 @@
+import { t } from './i18n';
+import type { AssetGroup, NetworkKey, OverviewData } from './model';
+
+const API_ROOTS: Record<NetworkKey, string> = {
+  testnet: 'https://explorer.ckbccc.com/api/testnet/v1',
+  mainnet: 'https://explorer.ckbccc.com/api/mainnet/v1',
+};
+
+interface AddressResponse {
+  address: string;
+  balance: string;
+  commonKnowledgeSize: string;
+  liveCellsCount: number;
+  lockScriptInfo?: { name?: string; deprecated?: boolean | null };
+  pendingSummary?: { txCount?: number };
+}
+
+interface HoldingsResponse {
+  balance: string;
+  occupiedCapacity: string;
+  otherCellsFreeCapacity: string;
+  liveCellsCount: number;
+}
+
+interface CellResponse {
+  txHash: string;
+  outputIndex: number;
+  capacity: string;
+  occupiedCapacity: string;
+  class?: string;
+  typeCellType?: string | null;
+  typeScriptHash?: string | null;
+  dataSize: number;
+  display?: {
+    kind?: string;
+    standard?: string | null;
+    id?: string | null;
+    name?: string | null;
+    collectionId?: string | null;
+    collectionName?: string | null;
+    symbol?: string | null;
+    decimals?: number | null;
+    amount?: string | null;
+    noAmountReason?: string | null;
+  } | null;
+  unreadable?: string | null;
+  dao?: { phase?: string } | null;
+}
+
+interface CellsResponse {
+  data: CellResponse[];
+  hasMore: boolean;
+  nextCursor?: string | null;
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`CKBadger ${res.status}: ${url}`);
+  return (await res.json()) as T;
+}
+
+async function fetchCells(root: string, address: string, maxCells = 500): Promise<CellResponse[]> {
+  const cells: CellResponse[] = [];
+  let cursor: string | null = null;
+  while (cells.length < maxCells) {
+    const params = new URLSearchParams({ limit: '100' });
+    if (cursor) params.set('cursor', cursor);
+    const page = await fetchJson<CellsResponse>(`${root}/addresses/${encodeURIComponent(address)}/cells?${params}`);
+    cells.push(...page.data);
+    if (!page.hasMore || !page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return cells;
+}
+
+function capacityOf(cell: CellResponse): bigint {
+  return BigInt(cell.capacity);
+}
+
+function addGroup(map: Map<string, AssetGroup>, key: string, init: Omit<AssetGroup, 'capacity' | 'cellCount'>, cell: CellResponse): void {
+  const existing = map.get(key);
+  if (existing) {
+    existing.capacity += capacityOf(cell);
+    existing.cellCount += 1;
+    return;
+  }
+  map.set(key, { ...init, capacity: capacityOf(cell), cellCount: 1 });
+}
+
+function tokenGroups(cells: CellResponse[]): AssetGroup[] {
+  const map = new Map<string, AssetGroup>();
+  const amounts = new Map<string, bigint>();
+  const decimals = new Map<string, number>();
+  const symbols = new Map<string, string>();
+  const unsupportedData = new Set<string>();
+
+  for (const cell of cells) {
+    const display = cell.display;
+    const id = display?.id ?? cell.typeScriptHash ?? `${cell.txHash}:${cell.outputIndex}`;
+    const symbol = display?.symbol ?? display?.name ?? t('assetdata.unnamedToken');
+    const decimal = display?.decimals ?? 8;
+    decimals.set(id, decimal);
+    symbols.set(id, symbol);
+    if (display?.amount) amounts.set(id, (amounts.get(id) ?? 0n) + BigInt(display.amount));
+    if (cell.dataSize !== 16) unsupportedData.add(id);
+    addGroup(map, id, {
+      id,
+      kind: 'token',
+      name: symbol,
+      subtitle: `${display?.standard ?? cell.typeCellType ?? 'token'} · ${cell.typeScriptHash?.slice(0, 12) ?? 'unknown type'}…`,
+      migratable: cell.dataSize === 16,
+      reason: cell.dataSize === 16 ? undefined : t('assetdata.udtExtPending'),
+      standard: display?.standard ?? cell.typeCellType ?? undefined,
+    }, cell);
+  }
+
+  return [...map.values()].map((group) => ({
+    ...group,
+    amount: amounts.has(group.id) ? formatDecimal(amounts.get(group.id) ?? 0n, decimals.get(group.id) ?? 8) : undefined,
+    name: symbols.get(group.id) ?? group.name,
+    migratable: group.migratable && !unsupportedData.has(group.id),
+    reason: unsupportedData.has(group.id) ? t('assetdata.udtExtPending') : group.reason,
+  }));
+}
+
+function formatDecimal(raw: bigint, decimals: number): string {
+  if (decimals <= 0) return raw.toLocaleString('en-US');
+  const base = 10n ** BigInt(decimals);
+  const whole = raw / base;
+  const fraction = (raw % base).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return fraction ? `${whole.toLocaleString('en-US')}.${fraction}` : whole.toLocaleString('en-US');
+}
+
+function objectGroups(cells: CellResponse[]): AssetGroup[] {
+  const map = new Map<string, AssetGroup>();
+  const itemCounts = new Map<string, number>();
+  for (const cell of cells) {
+    const display = cell.display;
+    const collectionId = display?.collectionId ?? display?.id ?? cell.typeScriptHash ?? 'unknown-object';
+    const collectionName = display?.collectionName ?? display?.name ?? t('assetdata.unnamedObject');
+    itemCounts.set(collectionId, (itemCounts.get(collectionId) ?? 0) + 1);
+    const standard = display?.standard ?? cell.typeCellType ?? 'object';
+    const isMnft = standard === 'm-nft';
+    addGroup(map, collectionId, {
+      id: collectionId,
+      kind: 'object',
+      name: collectionName,
+      subtitle: `${standard} · object collection`,
+      migratable: isMnft,
+      reason: isMnft ? t('assetdata.mnftCheck') : standard === 'unknown' ? t('assetdata.unknownProtocol') : t('assetdata.objectPending'),
+      standard,
+    }, cell);
+  }
+  return [...map.values()].map((group) => ({
+    ...group,
+    amount: t('assetdata.itemCount', { count: itemCounts.get(group.id) ?? group.cellCount }),
+    subtitle: group.subtitle.replace('object collection', `${itemCounts.get(group.id) ?? group.cellCount} items`),
+  }));
+}
+
+function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: string, subtitle: string, migratable: boolean, reason?: string): AssetGroup[] {
+  if (!cells.length) return [];
+  return [{
+    id: kind,
+    kind,
+    name,
+    subtitle,
+    capacity: cells.reduce((sum, cell) => sum + capacityOf(cell), 0n),
+    cellCount: cells.length,
+    migratable,
+    reason,
+  }];
+}
+
+export async function fetchBadgerOverview(address: string, network: NetworkKey): Promise<OverviewData> {
+  const root = API_ROOTS[network];
+  const [summary, holdings, cells] = await Promise.all([
+    fetchJson<AddressResponse>(`${root}/addresses/${encodeURIComponent(address)}`),
+    fetchJson<HoldingsResponse>(`${root}/addresses/${encodeURIComponent(address)}/holdings`),
+    fetchCells(root, address),
+  ]);
+
+  const token = tokenGroups(cells.filter((cell) => cell.class === 'token'));
+  const objects = objectGroups(cells.filter((cell) => cell.class === 'object'));
+  const plain = simpleGroup(
+    cells.filter((cell) => cell.class === 'plain'),
+    'ckb',
+    t('assetdata.freeCkb'),
+    t('assetdata.plainMerge'),
+    true,
+  );
+  const dao = simpleGroup(
+    cells.filter((cell) => cell.class === 'dao'),
+    'dao',
+    'NervosDAO',
+    t('assetdata.readonlyMvp'),
+    false,
+    t('assetdata.daoReason'),
+  );
+  const identity = simpleGroup(
+    cells.filter((cell) => cell.class === 'identity'),
+    'identity',
+    t('assetdata.identity'),
+    'identity cells · ownership semantics',
+    false,
+    t('assetdata.identityRule'),
+  );
+  const scripts = simpleGroup(
+    cells.filter((cell) => cell.class === 'script'),
+    'script',
+    t('assetdata.contractTypeId'),
+    t('assetdata.depReference'),
+    false,
+    t('assetdata.defaultExcluded'),
+  );
+  const unknown = simpleGroup(
+    cells.filter((cell) => !cell.class || !['token', 'object', 'plain', 'dao', 'identity', 'script'].includes(cell.class)),
+    'unknown',
+    t('assetdata.unknownCells'),
+    t('assetdata.depUncertain'),
+    false,
+    t('assetdata.defaultExcluded'),
+  );
+
+  return {
+    address,
+    network,
+    source: 'ckbadger',
+    lockName: summary.lockScriptInfo?.name ?? t('lock.unknown'),
+    lockDeprecated: Boolean(summary.lockScriptInfo?.deprecated),
+    totalCapacity: BigInt(holdings.balance || summary.balance),
+    freeCapacity: BigInt(holdings.otherCellsFreeCapacity),
+    occupiedCapacity: BigInt(holdings.occupiedCapacity || summary.commonKnowledgeSize),
+    liveCellsCount: holdings.liveCellsCount || summary.liveCellsCount,
+    pendingTxCount: summary.pendingSummary?.txCount ?? 0,
+    assets: [...token, ...objects, ...plain],
+    readonlyAssets: [...dao, ...identity, ...scripts, ...unknown],
+    warnings: [],
+  };
+}

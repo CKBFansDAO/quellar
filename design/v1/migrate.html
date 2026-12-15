@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>迁移清单 · Quellar 视觉原型</title>
+  <link rel="stylesheet" href="assets/quellar.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+<svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="7" y="11" width="18" height="18" rx="5" class="mark-cell-a"/>
+  <rect x="24" y="19" width="18" height="18" rx="5" class="mark-cell-b"/>
+  <path d="M18 34h12m0 0-5-5m5 5-5 5" class="mark-arrow"/>
+</svg>
+<span>Quellar</span></a>
+  <nav class="mainnav" aria-label="主导航">
+    <a href="index.html">资产总览</a>
+    <a class="active" href="migrate.html">迁移资产</a>
+    <a href="index.html#readonly">DAO / 身份</a>
+    <a href="receipt.html">交易记录</a>
+  </nav>
+  <span class="network-pill">testnet · 数据正常</span>
+</header>
+
+<main class="container">
+  <section class="page-head">
+    <div class="page-title">
+      <h1>迁移清单</h1>
+      <p>签名前完整核对：哪些资产会迁、哪些不会迁、净占用变化、手续费、交易笔数和签名次数。</p>
+    </div>
+  </section>
+
+<div class="stepper" aria-label="迁移进度">
+<div class="step done"><span class="step-no">1</span><span>确认目标</span></div>
+<div class="step current"><span class="step-no">2</span><span>核对清单</span></div>
+<div class="step "><span class="step-no">3</span><span>签名执行</span></div>
+<div class="step "><span class="step-no">4</span><span>完成</span></div>
+</div>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><h2>选择迁移资产</h2><p>默认勾选所有可迁移资产；不可迁移项会写明原因</p></div>
+      <span class="badge blue">30 项可迁移</span>
+    </div>
+    <div class="panel-body" style="padding-top:0">
+      <div class="route-card" style="margin-bottom:8px">
+        <div class="route-end"><span>从</span><strong>PW Lock</strong><code>ckt1qpvv…dj7vet</code></div>
+        
+<svg viewBox="0 0 44 20" class="route-arrow" aria-hidden="true"><path d="M2 10h36m0 0-7-7m7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+        <div class="route-end"><span>到</span><strong>Omnilock</strong><code>ckt1qzda…hx2sve</code></div>
+      </div>
+      <div class="group-label">将迁移</div>
+      
+<label class="select-row">
+  <input type="checkbox" data-migrate-check data-count="1" checked >
+  <div class="asset-id"><span class="asset-icon ckb"></span><div class="asset-name"><strong>空闲 CKB</strong><small>plain cells · 合并为 1 个输出</small></div></div>
+  <div class="asset-amount">320.04976080</div>
+  <div class="asset-cells">3 cells</div>
+  <div class="delta">支付 180.00019000</div>
+  <div class="asset-state">合并迁移</div>
+</label>
+<label class="select-row">
+  <input type="checkbox" data-migrate-check data-count="1" checked >
+  <div class="asset-id"><span class="asset-icon token"></span><div class="asset-name"><strong>OMIGAV2</strong><small>xUDT · 3 个输入合并为 1 个输出</small></div></div>
+  <div class="asset-amount">9,500.00000000</div>
+  <div class="asset-cells">3 cells</div>
+  <div class="delta positive">释放 96.00000000</div>
+  <div class="asset-state">全部迁移</div>
+</label>
+<label class="select-row">
+  <input type="checkbox" data-migrate-check data-count="12" checked >
+  <div class="asset-id"><span class="asset-icon dob"></span><div class="asset-name"><strong>Nervape Wizards</strong><small>Spore / DOB · 逐件迁移</small></div></div>
+  <div class="asset-amount">12 件</div>
+  <div class="asset-cells">12 cells</div>
+  <div class="delta">新增 144.00000000</div>
+  <div class="asset-state">逐件对应</div>
+</label>
+<label class="select-row">
+  <input type="checkbox" data-migrate-check data-count="1" checked >
+  <div class="asset-id"><span class="asset-icon dob"></span><div class="asset-name"><strong>Nervape Wizards Cluster</strong><small>cluster cell · 创建者权限随之一同转移</small></div></div>
+  <div class="asset-amount">1 个</div>
+  <div class="asset-cells">1 cell</div>
+  <div class="delta">新增 12.00000000</div>
+  <div class="asset-state">需确认</div>
+</label>
+<label class="select-row">
+  <input type="checkbox" data-migrate-check data-count="15" checked >
+  <div class="asset-id"><span class="asset-icon mnft"></span><div class="asset-name"><strong>Omiga Fixtures</strong><small>mNFT · class 允许转移，未锁定</small></div></div>
+  <div class="asset-amount">15 件</div>
+  <div class="asset-cells">15 cells</div>
+  <div class="delta">新增 120.00000000</div>
+  <div class="asset-state">逐件对应</div>
+</label>
+      <div class="group-label">不迁移</div>
+      
+<label class="select-row excluded">
+  <input type="checkbox" data-migrate-check data-count="1"  disabled>
+  <div class="asset-id"><span class="asset-icon dao"></span><div class="asset-name"><strong>NervosDAO 存款</strong><small>MVP 暂不支持 DAO 操作与迁移</small></div></div>
+  <div class="asset-amount">1,024.00000000</div>
+  <div class="asset-cells">4 cells</div>
+  <div class="delta">—</div>
+  <div class="asset-state muted">只读，不迁移</div>
+</label>
+<label class="select-row excluded">
+  <input type="checkbox" data-migrate-check data-count="1"  disabled>
+  <div class="asset-id"><span class="asset-icon identity"></span><div class="asset-name"><strong>ckb.identity·demo</strong><small>身份资产规则未确认前不参与换锁</small></div></div>
+  <div class="asset-amount">2 项</div>
+  <div class="asset-cells">2 cells</div>
+  <div class="delta">—</div>
+  <div class="asset-state muted">只读，不迁移</div>
+</label>
+<label class="select-row excluded">
+  <input type="checkbox" data-migrate-check data-count="1"  disabled>
+  <div class="asset-id"><span class="asset-icon identity"></span><div class="asset-name"><strong>未知 type cell</strong><small>无法确认移动后是否破坏协议引用</small></div></div>
+  <div class="asset-amount">1 cell</div>
+  <div class="asset-cells">1 cell</div>
+  <div class="delta">—</div>
+  <div class="asset-state muted">默认排除</div>
+</label>
+    </div>
+  </section>
+
+  <aside class="stack migration-summary">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><h2>签名前摘要</h2><p>普通用户只需要先理解这些关键结果</p></div>
+        <span class="badge orange">待确认</span>
+      </div>
+      <div class="panel-body">
+        <dl class="cost-list">
+          <div><dt>本次迁移项</dt><dd><span data-selected-count>30</span> 项</dd></div>
+          <div><dt>输入 / 输出 cells</dt><dd>34 → 30</dd></div>
+          <div><dt>交易与签名</dt><dd>1 笔 · 1 次</dd></div>
+          <div><dt>新增占用</dt><dd>276.00000000<small>目标结构需要</small></dd></div>
+          <div><dt>合并释放</dt><dd>96.00000000<small>xUDT 合并后释放</small></dd></div>
+          <div><dt>净占用增加</dt><dd>180.00000000<small>不是手续费</small></dd></div>
+          <div><dt>网络手续费</dt><dd>0.00019000<small>会被消耗</small></dd></div>
+          <div><dt>本次迁入空闲</dt><dd>140.04957080</dd></div>
+        </dl>
+      </div>
+      <div class="panel-body" style="padding-top:0">
+        <div class="conservation"><strong>守恒检查</strong><span>OMIGAV2 9,500 → 9,500</span><span>DOB 12 → 12</span><span>mNFT 15 → 15</span></div>
+      </div>
+      <div class="panel-foot" style="display:grid;gap:10px">
+        <a class="button secondary wide" href="transaction.html">查看待签名交易详情</a>
+        <a class="button primary wide" href="status.html">确认并签名 1 笔交易</a>
+      </div>
+    </section>
+
+    <section class="panel soft">
+      <div class="panel-head"><div class="panel-title"><h3>本地校验</h3><p>全部通过才允许进入签名</p></div></div>
+      <div class="panel-body check-list">
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>所有输入都属于当前源地址</span></div>
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>迁移输出 lock 均等于目标 Omnilock</span></div>
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>代币、DOB、cluster、mNFT 输入输出一一对应</span></div>
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>交易大小和 cycles 均低于预算</span></div>
+        <div class="check-item warning"><span class="check-dot">i</span><span>cluster 的创建/管理权限会随 cluster cell 一起转移</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+</main>
+<div class="prototype-label">visual prototype</div>
+<script src="assets/prototype.js"></script>
+</body>
+</html>

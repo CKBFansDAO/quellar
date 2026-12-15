@@ -1,0 +1,196 @@
+import { ccc } from '@ckb-ccc/connector-react';
+import type { AssetGroup, NetworkKey, OverviewData } from './model';
+import { hexByteLength } from './model';
+import { mnftScriptForClient } from './migration';
+import { t } from './i18n';
+
+const SHANNONS_PER_BYTE = 100_000_000n;
+
+function addCapacityGroup(map: Map<string, AssetGroup>, key: string, init: Omit<AssetGroup, 'capacity' | 'cellCount'>, capacity: bigint): void {
+  const existing = map.get(key);
+  if (existing) {
+    existing.capacity += capacity;
+    existing.cellCount += 1;
+  } else {
+    map.set(key, { ...init, capacity, cellCount: 1 });
+  }
+}
+
+function formatRawUdt(raw: bigint): string {
+  const base = 100_000_000n;
+  const whole = raw / base;
+  const fraction = (raw % base).toString().padStart(8, '0').replace(/0+$/, '');
+  return fraction ? `${whole.toLocaleString('en-US')}.${fraction}` : whole.toLocaleString('en-US');
+}
+
+export async function identifyLock(client: ccc.Client, lock: ccc.Script): Promise<{ name: string; deprecated: boolean; unknown?: boolean }> {
+  const candidates: Array<[string, ccc.KnownScript, boolean]> = [
+    ['PW Lock', ccc.KnownScript.PWLock, true],
+    ['Omnilock', ccc.KnownScript.OmniLock, false],
+    ['JoyID', ccc.KnownScript.JoyId, false],
+    ['Secp256k1 Blake160', ccc.KnownScript.Secp256k1Blake160, false],
+  ];
+  for (const [name, known, deprecated] of candidates) {
+    try {
+      const info = await client.getKnownScript(known);
+      if (lock.codeHash === info.codeHash && lock.hashType === info.hashType) {
+        if (known === ccc.KnownScript.OmniLock && ccc.bytesFrom(lock.args)[0] === 0x01) {
+          return { name: t('lock.legacyOmni'), deprecated: true };
+        }
+        return { name, deprecated };
+      }
+    } catch {
+      // Some public nodes may not know every optional script. Continue with generic identification.
+    }
+  }
+  return { name: t('lock.unknown'), deprecated: false, unknown: true };
+}
+
+export async function fetchNodeOverview(address: string, client: ccc.Client, network: NetworkKey): Promise<OverviewData> {
+  const { script: lock } = await ccc.Address.fromString(address, client);
+  const cells: ccc.Cell[] = [];
+  for await (const cell of client.findCellsByLock(lock, null, true, 'asc', 500)) {
+    cells.push(cell);
+  }
+
+  const xudt = await client.getKnownScript(ccc.KnownScript.XUdt);
+  const dao = await client.getKnownScript(ccc.KnownScript.NervosDao);
+  const lockInfo = await identifyLock(client, lock);
+
+  let total = 0n;
+  let occupied = 0n;
+  const tokenMap = new Map<string, AssetGroup>();
+  const tokenAmounts = new Map<string, bigint>();
+  const objectMap = new Map<string, AssetGroup>();
+  let plainCapacity = 0n;
+  let plainCount = 0;
+  let daoCapacity = 0n;
+  let daoCount = 0;
+  let unknownCapacity = 0n;
+  let unknownCount = 0;
+
+  for (const cell of cells) {
+    const capacity = BigInt(cell.cellOutput.capacity);
+    const outputData = cell.outputData ?? '0x';
+    total += capacity;
+    occupied += BigInt(cell.cellOutput.occupiedSize + hexByteLength(outputData)) * SHANNONS_PER_BYTE;
+
+    const type = cell.cellOutput.type;
+    if (!type) {
+      plainCapacity += capacity;
+      plainCount += 1;
+      continue;
+    }
+
+    if (type.codeHash === xudt.codeHash && type.hashType === xudt.hashType) {
+      const id = type.hash();
+      addCapacityGroup(tokenMap, id, {
+        id,
+        kind: 'token',
+        name: `xUDT ${id.slice(0, 10)}…`,
+        subtitle: t('assetdata.xudtFallback'),
+        migratable: true,
+        standard: 'xudt',
+      }, capacity);
+      tokenAmounts.set(id, (tokenAmounts.get(id) ?? 0n) + ccc.udtBalanceFrom(outputData));
+      continue;
+    }
+
+    if (type.codeHash === dao.codeHash && type.hashType === dao.hashType) {
+      daoCapacity += capacity;
+      daoCount += 1;
+      continue;
+    }
+
+    const mnft = mnftScriptForClient(client);
+    if (type.codeHash === mnft.codeHash && type.hashType === 'type' && hexByteLength(type.args) >= 24) {
+      const args = ccc.bytesFrom(type.args);
+      const collectionId = ccc.hexFrom(args.slice(0, 24));
+      addCapacityGroup(objectMap, collectionId, {
+        id: collectionId,
+        kind: 'object',
+        name: t('assetdata.mnftCollection', { id: `${collectionId.slice(0, 12)}…` }),
+        subtitle: t('assetdata.mnftNode'),
+        migratable: true,
+        reason: t('assetdata.mnftLockedExcluded'),
+        standard: 'm-nft',
+      }, capacity);
+      continue;
+    }
+
+    const id = type.hash();
+    if ((type.args.length - 2) / 2 >= 32) {
+      addCapacityGroup(objectMap, id, {
+        id,
+        kind: 'object',
+        name: t('assetdata.objectId', { id: `${id.slice(0, 10)}…` }),
+        subtitle: t('assetdata.unclassified'),
+        migratable: false,
+        reason: t('assetdata.nodeUnreliable'),
+      }, capacity);
+    } else {
+      unknownCapacity += capacity;
+      unknownCount += 1;
+    }
+  }
+
+  const tokenAssets = [...tokenMap.values()].map((group) => ({
+    ...group,
+    amount: formatRawUdt(tokenAmounts.get(group.id) ?? 0n),
+  }));
+  const objectAssets = [...objectMap.values()].map((group) => ({ ...group, amount: t('assetdata.itemCount', { count: group.cellCount }) }));
+  const assets: AssetGroup[] = [...tokenAssets, ...objectAssets];
+  if (plainCount) {
+    assets.push({
+      id: 'plain',
+      kind: 'ckb',
+      name: t('assetdata.freeCkb'),
+      subtitle: t('assetdata.plainNode'),
+      capacity: plainCapacity,
+      cellCount: plainCount,
+      migratable: true,
+    });
+  }
+
+  const readonlyAssets: AssetGroup[] = [];
+  if (daoCount) {
+    readonlyAssets.push({
+      id: 'dao',
+      kind: 'dao',
+      name: 'NervosDAO',
+      subtitle: t('assetdata.readonlyMvp'),
+      capacity: daoCapacity,
+      cellCount: daoCount,
+      migratable: false,
+      reason: t('assetdata.daoReason'),
+    });
+  }
+  if (unknownCount) {
+    readonlyAssets.push({
+      id: 'unknown',
+      kind: 'unknown',
+      name: t('assetdata.unknownCells'),
+      subtitle: t('assetdata.depUncertain'),
+      capacity: unknownCapacity,
+      cellCount: unknownCount,
+      migratable: false,
+      reason: t('assetdata.defaultExcluded'),
+    });
+  }
+
+  return {
+    address,
+    network,
+    source: 'node',
+    lockName: lockInfo.name,
+    lockDeprecated: lockInfo.deprecated,
+    totalCapacity: total,
+    freeCapacity: total - occupied,
+    occupiedCapacity: occupied,
+    liveCellsCount: cells.length,
+    pendingTxCount: 0,
+    assets,
+    readonlyAssets,
+    warnings: [t('assetdata.badgerDowngrade')],
+  };
+}

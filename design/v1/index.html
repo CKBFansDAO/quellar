@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>资产总览 · Quellar 视觉原型</title>
+  <link rel="stylesheet" href="assets/quellar.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+<svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="7" y="11" width="18" height="18" rx="5" class="mark-cell-a"/>
+  <rect x="24" y="19" width="18" height="18" rx="5" class="mark-cell-b"/>
+  <path d="M18 34h12m0 0-5-5m5 5-5 5" class="mark-arrow"/>
+</svg>
+<span>Quellar</span></a>
+  <nav class="mainnav" aria-label="主导航">
+    <a class="active" href="index.html">资产总览</a>
+    <a href="migrate.html">迁移资产</a>
+    <a href="index.html#readonly">DAO / 身份</a>
+    <a href="receipt.html">交易记录</a>
+  </nav>
+  <span class="network-pill">testnet · 数据正常</span>
+</header>
+
+<main class="container">
+  <section class="page-head">
+    <div class="page-title">
+      <h1>资产总览</h1>
+      <p>testnet · 1 个源地址 · 数据更新于 14:08。主行动是批量迁移资产，不显示法币估值。</p>
+    </div>
+  </section>
+
+<div class="grid-2">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><h2>源地址资产</h2><p class="mono">ckt1qpvv…dj7vet · PW Lock</p></div>
+        <span class="lock-chip">PW Lock</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat lead"><span>总 CKB</span><strong>5,941.04976080</strong><small>含只读 DAO / 身份资产占用</small></div>
+        <div class="stat"><span>空闲 CKB</span><strong>320.04976080</strong></div>
+        <div class="stat"><span>资产占用</span><strong>5,621.00000000</strong></div>
+        <div class="stat"><span>live cells</span><strong>41</strong></div>
+      </div>
+      <div class="asset-list">
+<div class="asset-row">
+  <div class="asset-id"><span class="asset-icon token"></span><div class="asset-name"><strong>OMIGAV2</strong><small>xUDT · Omiga v2 fixture token</small></div></div>
+  <div class="asset-amount">9,500.00000000</div>
+  <div class="asset-cells">3 cells</div>
+  <div class="asset-state">可迁移</div>
+</div>
+<div class="asset-row">
+  <div class="asset-id"><span class="asset-icon dob"></span><div class="asset-name"><strong>Nervape Wizards</strong><small>Spore / DOB · 12 items</small></div></div>
+  <div class="asset-amount">12 件</div>
+  <div class="asset-cells">12 cells</div>
+  <div class="asset-state">可迁移</div>
+</div>
+<div class="asset-row">
+  <div class="asset-id"><span class="asset-icon dob"></span><div class="asset-name"><strong>Nervape Wizards Cluster</strong><small>Spore cluster · 创建者权限随 cell 迁移</small></div></div>
+  <div class="asset-amount">1 个</div>
+  <div class="asset-cells">1 cell</div>
+  <div class="asset-state">需注意</div>
+</div>
+<div class="asset-row">
+  <div class="asset-id"><span class="asset-icon mnft"></span><div class="asset-name"><strong>Omiga Fixtures</strong><small>mNFT · transfer allowed</small></div></div>
+  <div class="asset-amount">15 件</div>
+  <div class="asset-cells">15 cells</div>
+  <div class="asset-state">可迁移</div>
+</div>
+<div class="asset-row">
+  <div class="asset-id"><span class="asset-icon ckb"></span><div class="asset-name"><strong>空闲 CKB</strong><small>plain cells · 将合并以减少碎片</small></div></div>
+  <div class="asset-amount">320.04976080</div>
+  <div class="asset-cells">3 cells</div>
+  <div class="asset-state">可迁移</div>
+</div></div>
+    </section>
+
+    <section class="panel" id="readonly">
+      <div class="panel-head">
+        <div class="panel-title"><h2>DAO 与身份资产</h2><p>MVP 只读展示，不参与迁移</p></div>
+        <span class="badge neutral">只读</span>
+      </div>
+      <div class="asset-list">
+<div class="asset-row readonly">
+  <div class="asset-id"><span class="asset-icon dao"></span><div class="asset-name"><strong>NervosDAO 存款</strong><small>read-only in MVP · locked / withdrawing</small></div></div>
+  <div class="asset-amount">1,024.00000000</div>
+  <div class="asset-cells">4 cells</div>
+  <div class="asset-state muted">本次不迁移</div>
+</div>
+<div class="asset-row readonly">
+  <div class="asset-id"><span class="asset-icon identity"></span><div class="asset-name"><strong>ckb.identity·demo</strong><small>identity cells · ownership semantics</small></div></div>
+  <div class="asset-amount">2 项</div>
+  <div class="asset-cells">2 cells</div>
+  <div class="asset-state muted">只读展示</div>
+</div></div>
+      <div class="panel-foot">这些资产会在迁移清单中逐项说明不支持迁移的原因；它们不会被静默纳入交易。</div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><h2>准备迁移</h2><p>一次只处理一个源地址</p></div>
+      </div>
+      <div class="panel-body stack">
+        <div class="route-card">
+          <div class="route-end"><span>从</span><strong>PW Lock</strong><code>ckt1qpvv…dj7vet</code></div>
+          
+<svg viewBox="0 0 44 20" class="route-arrow" aria-hidden="true"><path d="M2 10h36m0 0-7-7m7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+          <div class="route-end"><span>到</span><strong>选择目标地址</strong><code>Omnilock / 其他有效地址</code></div>
+        </div>
+        <div class="notice success"><span class="notice-icon" aria-hidden="true"></span><div><strong>当前没有待确认交易</strong><p>源地址可以开始新的迁移计划。</p></div></div>
+        <a class="button primary wide" href="confirm.html">迁移资产</a>
+      </div>
+    </section>
+
+    <section class="panel soft">
+      <div class="panel-head">
+        <div class="panel-title"><h3>数据源状态</h3><p>展示索引与交易构造分离</p></div>
+      </div>
+      <div class="panel-body check-list">
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>CKBadger testnet 实例可用，用于名称、分类与聚合展示</span></div>
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>CKB node RPC 可用，迁移构造前会重新读取 live cells</span></div>
+        <div class="check-item warning"><span class="check-dot">i</span><span>如果 CKBadger 不可用，迁移仍可使用节点数据继续，只是资产名称会降级</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+</main>
+<div class="prototype-label">visual prototype</div>
+<script src="assets/prototype.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>待签名交易详情 · Quellar 视觉原型</title>
+  <link rel="stylesheet" href="assets/quellar.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+<svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="7" y="11" width="18" height="18" rx="5" class="mark-cell-a"/>
+  <rect x="24" y="19" width="18" height="18" rx="5" class="mark-cell-b"/>
+  <path d="M18 34h12m0 0-5-5m5 5-5 5" class="mark-arrow"/>
+</svg>
+<span>Quellar</span></a>
+  <nav class="mainnav" aria-label="主导航">
+    <a href="index.html">资产总览</a>
+    <a class="active" href="migrate.html">迁移资产</a>
+    <a href="index.html#readonly">DAO / 身份</a>
+    <a href="receipt.html">交易记录</a>
+  </nav>
+  <span class="network-pill">testnet · 数据正常</span>
+</header>
+
+<main class="container">
+  <section class="page-head">
+    <div class="page-title">
+      <h1>待签名交易详情</h1>
+      <p>专业用户可以在签名前检查最终交易的 inputs、outputs、capacity、scripts、守恒关系、fee、size 与 cycles。</p>
+    </div>
+  </section>
+
+<div class="stepper" aria-label="迁移进度">
+<div class="step done"><span class="step-no">1</span><span>确认目标</span></div>
+<div class="step current"><span class="step-no">2</span><span>核对清单</span></div>
+<div class="step "><span class="step-no">3</span><span>签名执行</span></div>
+<div class="step "><span class="step-no">4</span><span>完成</span></div>
+</div>
+<div class="stack">
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><h2>最终送入签名器的交易</h2><p>fee completion 后生成 · digest <span class="mono">0x9d5a…3656</span></p></div>
+      <span class="badge green">本地校验通过</span>
+    </div>
+    <div class="panel-body detail-metrics">
+      <div class="metric"><span>Inputs</span><strong>34 cells</strong></div>
+      <div class="metric"><span>Outputs</span><strong>30 cells</strong></div>
+      <div class="metric"><span>Cell deps</span><strong>5</strong></div>
+      <div class="metric"><span>Witnesses</span><strong>1 · 1,065 B</strong></div>
+      <div class="metric"><span>Transaction size</span><strong>18,240 B</strong></div>
+      <div class="metric"><span>Estimated cycles</span><strong>4,812,340</strong></div>
+      <div class="metric"><span>Fee</span><strong>0.00019000 CKB</strong></div>
+      <div class="metric"><span>Fee rate</span><strong>≈ 1,042 shannon/kB</strong></div>
+    </div>
+    <div class="panel-foot">如果钱包连接层、fee 补齐或 prepareTransaction 修改了交易，本页必须重新生成并要求再次确认；旧版本不能继续签名。</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><h2>输入 / 输出对应</h2><p>示例展示前后各几行；导出文件包含完整 34 个输入与 30 个输出。手机上可横向滑动查看完整列</p></div>
+      <div class="tx-meta"><span class="badge neutral">input conservation</span></div>
+    </div>
+    <div class="tx-tabs" aria-label="交易详情分类" data-tabs>
+      <button type="button" class="tx-tab active" data-tab="cells">Cells</button>
+      <button type="button" class="tx-tab" data-tab="conservation">资产守恒</button>
+      <button type="button" class="tx-tab" data-tab="scripts">Scripts</button>
+      <button type="button" class="tx-tab" data-tab="raw">Raw transaction</button>
+    </div>
+    <div class="panel-body">
+      <div class="tx-pane" data-tab-pane="cells"><div class="io-table">
+<div class="io-row head"><span>方向</span><span>资产 / cell</span><span class="num">capacity</span><span>lock</span><span>data</span></div>
+<div class="io-row"><span class="io-in">IN 01</span><span>OMIGAV2 · cell 1/3 · 4,200.00000000</span><span class="num">142.00000000</span><span>PW Lock</span><span>16 B</span></div>
+<div class="io-row"><span class="io-in">IN 02</span><span>OMIGAV2 · cell 2/3 · 3,100.00000000</span><span class="num">142.00000000</span><span>PW Lock</span><span>16 B</span></div>
+<div class="io-row"><span class="io-in">IN 03</span><span>OMIGAV2 · cell 3/3 · 2,200.00000000</span><span class="num">142.00000000</span><span>PW Lock</span><span>16 B</span></div>
+<div class="io-row"><span class="io-in">IN 04</span><span>Nervape Wizard #034 · spore</span><span class="num">168.00000000</span><span>PW Lock</span><span>1.8 KiB</span></div>
+<div class="io-row"><span class="io-in">IN 05</span><span>Nervape Wizards Cluster</span><span class="num">142.00000000</span><span>PW Lock</span><span>96 B</span></div>
+<div class="io-row"><span class="io-in">IN 06</span><span>Omiga Fixture #011 · mNFT</span><span class="num">122.00000000</span><span>PW Lock</span><span>144 B</span></div>
+<div class="io-row"><span class="io-in">IN 07</span><span>plain CKB cell · fragment</span><span class="num">61.00000000</span><span>PW Lock</span><span>0 B</span></div>
+<div class="io-row"><span class="io-out">OUT 01</span><span>OMIGAV2 · merged · 9,500.00000000</span><span class="num">330.00000000</span><span>Omnilock</span><span>16 B</span></div>
+<div class="io-row"><span class="io-out">OUT 02</span><span>Nervape Wizard #034 · same spore id</span><span class="num">180.00000000</span><span>Omnilock</span><span>1.8 KiB</span></div>
+<div class="io-row"><span class="io-out">OUT 03</span><span>Nervape Wizards Cluster · same cluster id</span><span class="num">154.00000000</span><span>Omnilock</span><span>96 B</span></div>
+<div class="io-row"><span class="io-out">OUT 04</span><span>Omiga Fixture #011 · same nft id</span><span class="num">130.00000000</span><span>Omnilock</span><span>144 B</span></div>
+<div class="io-row"><span class="io-out">OUT 05</span><span>free CKB change · consolidated</span><span class="num">140.04957080</span><span>Omnilock</span><span>0 B</span></div>
+</div></div>
+      <div class="tx-pane" data-tab-pane="conservation" hidden>
+        <div class="audit-grid">
+          <div class="audit-card"><span>xUDT · OMIGAV2</span><strong>9,500.00000000 → 9,500.00000000</strong><em>pass · no mint / burn</em></div>
+          <div class="audit-card"><span>Spore / DOB</span><strong>12 items → 12 items</strong><em>pass · spore ids matched</em></div>
+          <div class="audit-card"><span>Cluster</span><strong>1 cell → 1 cell</strong><em>pass · cluster id matched</em></div>
+          <div class="audit-card"><span>mNFT</span><strong>15 items → 15 items</strong><em>pass · nft ids matched</em></div>
+        </div>
+        <div class="equation"><span>capacity equation</span><strong>4,734.04976080 inputs = 4,734.04957080 outputs + 0.00019000 fee</strong></div>
+        <div class="notice"><span class="notice-icon">i</span><div><strong>没有新增资产类型</strong><p>输出只包含输入中已有的 xUDT、Spore、cluster 与 mNFT type script；未知 type cell 未被纳入。</p></div></div>
+      </div>
+      <div class="tx-pane" data-tab-pane="scripts" hidden>
+        <div class="script-list">
+          <div><span>Input lock</span><strong>PW Lock</strong><code>secp256k1_blake160 · args 0x9c29…d0fb · 34 inputs</code></div>
+          <div><span>Output lock</span><strong>Omnilock</strong><code>omnilock · args 0x8f42…aa10 · 30 outputs</code></div>
+          <div><span>xUDT type</span><strong>OMIGAV2</strong><code>type hash 0x50bd…91ac · 3 inputs → 1 output</code></div>
+          <div><span>Spore type</span><strong>Nervape Wizards</strong><code>type hash 0xbb37…e014 · 12 inputs → 12 outputs</code></div>
+          <div><span>mNFT type</span><strong>Omiga Fixtures</strong><code>type hash 0x71de…55aa · 15 inputs → 15 outputs</code></div>
+        </div>
+        <div class="group-label">Cell deps</div>
+        <div class="dep-chips"><span>PW Lock</span><span>Omnilock</span><span>xUDT</span><span>Spore</span><span>mNFT</span></div>
+      </div>
+      <div class="tx-pane" data-tab-pane="raw" hidden>
+        <pre class="raw-json">{
+  "version": "0x0",
+  "cellDeps": ["pw-lock", "omnilock", "xudt", "spore", "mnft"],
+  "inputs": "34 cells · full outpoints in exported JSON",
+  "outputs": "30 cells · full data and scripts in exported JSON",
+  "witnesses": ["0x… 1065 bytes"],
+  "digest": "0x9d5a91bd0c9afbeb403de020861b7ee16eaf7f919f42ea9a141184b7f45c3656"
+}</pre>
+        <div class="notice"><span class="notice-icon">i</span><div><strong>原型中省略完整 hex</strong><p>真实实现会在这里展示或下载最终 unsigned transaction 的完整 JSON / serialized hex，而不是重新构造另一份交易。</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><h2>结构化导出</h2><p>复制内容不包含私钥或签名</p></div>
+    </div>
+    <div class="panel-body stack">
+      <div class="hash-box"><span>unsigned-transaction.digest: 0x9d5a91bd0c9afbeb403de020861b7ee16eaf7f919f42ea9a141184b7f45c3656</span><button class="button small secondary" data-copy="0x9d5a91bd0c9afbeb403de020861b7ee16eaf7f919f42ea9a141184b7f45c3656">复制</button></div>
+      <div class="notice"><span class="notice-icon">i</span><div><strong>可复制 JSON 与序列化 hex</strong><p>真实实现中这里展示最终 unsigned transaction 的完整结构化内容；本原型只展示交互位置。</p></div></div>
+    </div>
+    <div class="panel-foot" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <a class="button secondary" href="migrate.html">返回迁移清单</a>
+      <button class="button secondary" data-copy='{"digest":"0x9d5a91bd0c9afbeb403de020861b7ee16eaf7f919f42ea9a141184b7f45c3656","inputs":34,"outputs":30}'>复制 JSON</button>
+      <a class="button primary" href="status.html">此交易已核对，继续签名</a>
+    </div>
+  </section>
+</div>
+
+</main>
+<div class="prototype-label">visual prototype</div>
+<script src="assets/prototype.js"></script>
+</body>
+</html>

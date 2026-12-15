@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>迁移执行中 · Quellar 视觉原型</title>
+  <link rel="stylesheet" href="assets/quellar.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+<svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="7" y="11" width="18" height="18" rx="5" class="mark-cell-a"/>
+  <rect x="24" y="19" width="18" height="18" rx="5" class="mark-cell-b"/>
+  <path d="M18 34h12m0 0-5-5m5 5-5 5" class="mark-arrow"/>
+</svg>
+<span>Quellar</span></a>
+  <nav class="mainnav" aria-label="主导航">
+    <a href="index.html">资产总览</a>
+    <a class="active" href="migrate.html">迁移资产</a>
+    <a href="index.html#readonly">DAO / 身份</a>
+    <a href="receipt.html">交易记录</a>
+  </nav>
+  <span class="network-pill">testnet · 数据正常</span>
+</header>
+
+<main class="container">
+  <section class="page-head">
+    <div class="page-title">
+      <h1>迁移执行中</h1>
+      <p>按阶段展示构造、校验、签名、节点验证、广播与确认状态；失败不会伪装成成功。</p>
+    </div>
+  </section>
+
+<div class="stepper" aria-label="迁移进度">
+<div class="step done"><span class="step-no">1</span><span>确认目标</span></div>
+<div class="step done"><span class="step-no">2</span><span>核对清单</span></div>
+<div class="step current"><span class="step-no">3</span><span>签名执行</span></div>
+<div class="step "><span class="step-no">4</span><span>完成</span></div>
+</div>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><h2>交易 1 / 1</h2><p>已广播，等待链上确认</p></div>
+      <span class="badge blue">等待确认</span>
+    </div>
+    <div class="panel-body">
+      <div class="timeline">
+        <div class="timeline-item done"><span class="timeline-dot" aria-hidden="true"></span><div><strong>构造交易</strong><span>34 inputs → 30 outputs · 18,240 B</span></div></div>
+        <div class="timeline-item done"><span class="timeline-dot" aria-hidden="true"></span><div><strong>本地校验</strong><span>资产守恒、容量、大小与 cycles 全部通过</span></div></div>
+        <div class="timeline-item done"><span class="timeline-dot" aria-hidden="true"></span><div><strong>钱包签名</strong><span>用户已确认最终交易 digest 0x9d5a…3656</span></div></div>
+        <div class="timeline-item done"><span class="timeline-dot" aria-hidden="true"></span><div><strong>节点验证</strong><span>test_tx_pool_accept 通过</span></div></div>
+        <div class="timeline-item done"><span class="timeline-dot" aria-hidden="true"></span><div><strong>广播</strong><span>14:12:28 · testnet</span></div></div>
+        <div class="timeline-item current"><span class="timeline-dot">6</span><div><strong>待确认</strong><span>交易已进入 tx pool，等待打包</span></div></div>
+        <div class="timeline-item"><span class="timeline-dot">7</span><div><strong>已确认</strong><span>确认后生成最终迁移回执</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="stack migration-summary">
+    <section class="panel">
+      <div class="panel-head"><div class="panel-title"><h2>当前交易</h2><p>保留哈希，页面关闭后仍可恢复状态</p></div></div>
+      <div class="panel-body stack">
+        <div class="hash-box"><span>0x8f2c4b19aa77d31d51f0f8480d2a9f6a3a8f29e97a35a4b04a54ef0e05ad9c21d</span><button class="button small secondary" data-copy="0x8f2c4b19aa77d31d51f0f8480d2a9f6a3a8f29e97a35a4b04a54ef0e05ad9c21d">复制</button></div>
+        <dl class="cost-list">
+          <div><dt>手续费</dt><dd>0.00019000 CKB</dd></div>
+          <div><dt>大小</dt><dd>18,240 bytes</dd></div>
+          <div><dt>广播时间</dt><dd>14:12:28</dd></div>
+        </dl>
+      </div>
+      <div class="panel-foot" style="display:grid;gap:10px">
+        <button class="button secondary wide">刷新链上状态</button>
+        <a class="button primary wide" href="receipt.html">查看完成回执（演示）</a>
+      </div>
+    </section>
+    <section class="panel soft">
+      <div class="panel-head"><div class="panel-title"><h3>如果这里失败</h3><p>状态必须可恢复，而不是只显示错误</p></div></div>
+      <div class="panel-body check-list">
+        <div class="check-item warning"><span class="check-dot">i</span><span>拒绝签名：流程停在当前笔，已上链交易不受影响</span></div>
+        <div class="check-item warning"><span class="check-dot">i</span><span>节点验证失败：不广播，显示节点返回原因</span></div>
+        <div class="check-item warning"><span class="check-dot">i</span><span>多笔交易时逐笔展示已完成、待执行、失败与未执行部分</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+</main>
+<div class="prototype-label">visual prototype</div>
+<script src="assets/prototype.js"></script>
+</body>
+</html>

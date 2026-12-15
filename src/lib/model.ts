@@ -1,0 +1,60 @@
+export type NetworkKey = 'testnet' | 'mainnet';
+export type AssetKind = 'ckb' | 'token' | 'object' | 'dao' | 'identity' | 'script' | 'unknown';
+export type DataSource = 'ckbadger' | 'node';
+
+export interface AssetGroup {
+  id: string;
+  kind: AssetKind;
+  name: string;
+  subtitle: string;
+  amount?: string;
+  capacity: bigint;
+  cellCount: number;
+  migratable: boolean;
+  reason?: string;
+  standard?: string;
+}
+
+export interface OverviewData {
+  address: string;
+  network: NetworkKey;
+  source: DataSource;
+  lockName: string;
+  lockDeprecated: boolean;
+  totalCapacity: bigint;
+  freeCapacity: bigint;
+  occupiedCapacity: bigint;
+  liveCellsCount: number;
+  pendingTxCount: number;
+  assets: AssetGroup[];
+  readonlyAssets: AssetGroup[];
+  warnings: string[];
+}
+
+export function formatCkb(shannon: bigint): string {
+  const negative = shannon < 0n;
+  const value = negative ? -shannon : shannon;
+  const whole = value / 100_000_000n;
+  const fraction = (value % 100_000_000n).toString().padStart(8, '0');
+  return `${negative ? '-' : ''}${whole.toLocaleString('en-US')}.${fraction}`;
+}
+
+export function formatTokenAmount(raw: bigint, decimals: number): string {
+  if (decimals <= 0) return raw.toLocaleString('en-US');
+  const base = 10n ** BigInt(decimals);
+  const whole = raw / base;
+  const fraction = (raw % base).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return fraction ? `${whole.toLocaleString('en-US')}.${fraction}` : whole.toLocaleString('en-US');
+}
+
+export function shortAddress(address: string): string {
+  return address.length <= 18 ? address : `${address.slice(0, 8)}…${address.slice(-6)}`;
+}
+
+export function hexByteLength(hex: string): number {
+  return hex.startsWith('0x') ? Math.max(0, (hex.length - 2) / 2) : Math.ceil(hex.length / 2);
+}
+
+export function explorerTxUrl(network: string, txHash: string): string {
+  return `https://explorer.ckbccc.com/${network}/tx/${txHash}`;
+}

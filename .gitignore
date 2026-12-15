@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+
+# local tool state
+.devin/config.local.json
+.impeccable/
+.taste-skill/

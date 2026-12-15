@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>确认目标地址 · Quellar 视觉原型</title>
+  <link rel="stylesheet" href="assets/quellar.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+<svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="7" y="11" width="18" height="18" rx="5" class="mark-cell-a"/>
+  <rect x="24" y="19" width="18" height="18" rx="5" class="mark-cell-b"/>
+  <path d="M18 34h12m0 0-5-5m5 5-5 5" class="mark-arrow"/>
+</svg>
+<span>Quellar</span></a>
+  <nav class="mainnav" aria-label="主导航">
+    <a href="index.html">资产总览</a>
+    <a class="active" href="migrate.html">迁移资产</a>
+    <a href="index.html#readonly">DAO / 身份</a>
+    <a href="receipt.html">交易记录</a>
+  </nav>
+  <span class="network-pill">testnet · 数据正常</span>
+</header>
+
+<main class="container">
+  <section class="page-head">
+    <div class="page-title">
+      <h1>确认目标地址</h1>
+      <p>先确认目标锁和完整地址，再生成最终迁移清单。手动粘贴的地址需要输入最后 8 位。</p>
+    </div>
+  </section>
+
+<div class="stepper" aria-label="迁移进度">
+<div class="step current"><span class="step-no">1</span><span>确认目标</span></div>
+<div class="step "><span class="step-no">2</span><span>核对清单</span></div>
+<div class="step "><span class="step-no">3</span><span>签名执行</span></div>
+<div class="step "><span class="step-no">4</span><span>完成</span></div>
+</div>
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><h2>目标地址</h2><p>完整核对地址，不用首尾缩写代替确认</p></div>
+      <span class="badge blue">推荐使用</span>
+    </div>
+    <div class="panel-body stack">
+      <div class="route-card">
+        <div class="route-end"><span>从</span><strong>PW Lock</strong><code>ckt1qpvv…dj7vet</code></div>
+        
+<svg viewBox="0 0 44 20" class="route-arrow" aria-hidden="true"><path d="M2 10h36m0 0-7-7m7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+        <div class="route-end"><span>到</span><strong>Omnilock</strong><code>ckt1qzda…hx2sve</code></div>
+      </div>
+      <div class="notice"><span class="notice-icon">i</span><div><strong>来自同一钱包的 Omnilock 地址</strong><p>JoyID / MetaMask / OKX 等常见钱包通常可以管理 Omnilock。Quellar 不会自动读取剪贴板。</p></div></div>
+      <div class="address-box">
+        <div class="grouped"><span>ckt1qz</span><span>da0cr0</span><span>8m85hc</span><span>8jlnfp</span><span>3zer7x</span><span>ulejyw</span><span>t49kt2</span><span>rr0vth</span><span>ywaa50</span><span>xwsqw8</span><span>ga3mx0</span><span>5sx5v5</span><span>72wewj</span><span>f5vvtk</span><span>juh2qx</span><span>qhx2sv</span><span>e</span></div>
+      </div>
+      <div class="field">
+        <label for="tail">输入地址最后 8 位确认</label>
+        <input id="tail" data-confirm-tail="xqhx2sve" value="xqhx2sve" autocomplete="off" spellcheck="false" class="mono">
+        <span class="help" data-confirm-hint>请输入目标地址最后 8 位：xqhx2sve</span>
+      </div>
+      <div class="field">
+        <label for="manual">手动粘贴目标地址</label>
+        <input id="manual" value="ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqw8ga3mx05sx5v572wewjf5vvtkjuh2qxqhx2sve" autocomplete="off" spellcheck="false" class="mono">
+        <span class="help">只有用户主动粘贴时才会读取输入内容；不会自动访问剪贴板。</span>
+      </div>
+    </div>
+    <div class="panel-foot" style="display:flex;gap:10px;justify-content:flex-end">
+      <a class="button secondary" href="index.html">返回总览</a>
+      <a class="button primary" data-confirm-button href="migrate.html">继续核对清单</a>
+    </div>
+  </section>
+
+  <aside class="stack">
+    <section class="panel soft">
+      <div class="panel-head"><div class="panel-title"><h3>目标锁检查</h3><p>结果影响提示，不阻止正常迁移</p></div></div>
+      <div class="panel-body check-list">
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>目标网络与源地址一致：testnet</span></div>
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>锁已识别：Omnilock，属于常见钱包锁</span></div>
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>目标地址与源地址不同</span></div>
+        <div class="check-item warning"><span class="check-dot">i</span><span>链上无法证明你持有目标私钥；首次使用可以先小额试迁</span></div>
+      </div>
+    </section>
+    <section class="panel soft">
+      <div class="panel-head"><div class="panel-title"><h3>如果换成其他锁</h3><p>确认页会改变提示等级</p></div></div>
+      <div class="panel-body check-list">
+        <div class="check-item"><span class="check-dot" aria-hidden="true"></span><span>常见钱包锁：正常继续</span></div>
+        <div class="check-item warning"><span class="check-dot">i</span><span>抗量子锁：说明当前 Quellar/CCC 不能连接抗量子钱包签名</span></div>
+        <div class="check-item warning"><span class="check-dot">!</span><span>未知锁：需要额外确认自己知道哪个钱包可以管理</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+</main>
+<div class="prototype-label">visual prototype</div>
+<script src="assets/prototype.js"></script>
+</body>
+</html>
