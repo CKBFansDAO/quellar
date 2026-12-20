@@ -268,8 +268,8 @@ export default function App() {
                 >
                   <span className={`wa-radio ${item.address === activeAddress ? 'on' : ''}`} aria-hidden="true" />
                   <span className={`wa-lock ${item.deprecated ? 'deprecated' : ''}`}>{item.lockName}</span>
+                  <div className="wa-main">
                   <span className="wa-addr mono">{shortAddress(item.address)}</span>
-                  <span className="wa-balance">{item.balance === null ? '—' : <span className="wa-amount"><SplitAmount value={formatCkb(item.balance)} suffix=" CKB" /></span>}</span>
                   <button
                     className={`wa-copy ${copiedAddress === item.address ? 'done' : ''}`}
                     title={copiedAddress === item.address ? t('addresses.copied') : t('addresses.copy')}
@@ -288,6 +288,8 @@ export default function App() {
                       <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
                     )}
                   </button>
+                  <span className="wa-balance">{item.balance === null ? '—' : <span className="wa-amount"><SplitAmount value={formatCkb(item.balance)} suffix=" CKB" /></span>}</span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -298,8 +300,9 @@ export default function App() {
           <div className="grid-2-wide">
             <section className="panel">
               <div className="panel-head">
-                <div className="panel-title"><h2>{t('assets.title')}</h2><p><span className="mono">{shortAddress(overview.address)}</span> · {overview.lockName}</p></div>
+                <div className="panel-title"><h2>{t('assets.title')}</h2></div>
                 <a className={`badge badge-link ${overview.source === 'ckbadger' ? 'blue' : 'orange'}`} href={explorerAddressUrl(network, overview.address)} target="_blank" rel="noreferrer" title={overview.address}>{overview.source === 'ckbadger' ? 'CKBadger' : t('assets.fallback')}</a>
+                <p className="panel-sub"><span className="mono">{shortAddress(overview.address)}</span> · {overview.lockName}</p>
               </div>
               <StatGrid data={overview} />
               <div className="asset-list">
