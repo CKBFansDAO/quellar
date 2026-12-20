@@ -34,7 +34,7 @@ CKBadger 只是展示索引层，不是交易构造的可信来源。后续迁�
 3. 如果 CKBadger 与节点数据冲突，以节点数据为准；
 4. 展示 CKBadger 元数据时必须允许降级为 script hash / 类型哈希。
 
-当前兜底模式已经能读取 CKB 总量、occupied/free capacity、plain cells、xUDT 数量、mNFT 系列聚合和 DAO/未知 typed cells；Spore/DOB 的链上 script 识别尚未实现，因此在纯节点兜底模式下仍会安全归为未识别对象。这不是最终迁移能力，只是安全默认值。
+当前兜底模式已经能读取 CKB 总量、occupied/free capacity、plain cells、xUDT 数量、mNFT 系列聚合、Spore/DOB 与 cluster（复用迁移引擎的 `classifySporeCell` 识别，按 cluster 聚合；无法解析的数据与 DID spore 只读排除）和 DAO/未知 typed cells。CKBadger 路径中 `standard === "spore"`（spore 与 cluster）同样标为可迁移，实际能否迁移以构造时逐项校验为准。资产状态（可迁移 / 待接入 / 默认排除 / 只读）由 `AssetGroup.status` 结构化字段决定，不再匹配原因文案。
 
 ## 迁移引擎当前状态
 

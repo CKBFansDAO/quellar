@@ -201,7 +201,7 @@ function sporeScriptEntries(client: ccc.Client, kind: 'spore' | 'cluster') {
     .map(([version, info]) => ({ version, scriptInfo: ccc.spore.SporeScriptInfo.from(info) }));
 }
 
-function classifySporeCell(
+export function classifySporeCell(
   cell: ccc.Cell,
   client: ccc.Client,
 ): { item?: SporeCellItem; excluded?: { key: string; label: string; reason: string } } | null {

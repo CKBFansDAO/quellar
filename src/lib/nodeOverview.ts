@@ -1,7 +1,7 @@
 import { ccc } from '@ckb-ccc/connector-react';
 import type { AssetGroup, NetworkKey, OverviewData } from './model';
 import { hexByteLength } from './model';
-import { mnftScriptForClient } from './migration';
+import { classifySporeCell, mnftScriptForClient } from './migration';
 import { t } from './i18n';
 import { isSphincsLock } from './sphincs';
 
@@ -108,6 +108,38 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
       continue;
     }
 
+    const spore = classifySporeCell(cell, client);
+    if (spore?.item) {
+      const { item } = spore;
+      const groupId = item.kind === 'cluster' ? `cluster:${item.id}` : `spore:${item.clusterId ?? 'none'}`;
+      addCapacityGroup(objectMap, groupId, {
+        id: groupId,
+        kind: 'object',
+        name: item.kind === 'cluster'
+          ? t('assetdata.clusterName', { name: item.name || `${item.id.slice(0, 12)}…` })
+          : item.clusterId ? t('assetdata.dobCollection', { id: `${item.clusterId.slice(0, 12)}…` }) : t('assetdata.unclusteredDob'),
+        subtitle: t('assetdata.sporeNode'),
+        migratable: true,
+        reason: t('assetdata.sporeCheck'),
+        standard: 'spore',
+      }, capacity);
+      free += capacity - cellOccupied;
+      continue;
+    }
+    if (spore?.excluded) {
+      const { excluded } = spore;
+      addCapacityGroup(objectMap, excluded.key, {
+        id: excluded.key,
+        kind: excluded.key === 'spore-did' ? 'identity' : 'object',
+        name: excluded.label,
+        subtitle: t('assetdata.sporeNode'),
+        migratable: false,
+        reason: excluded.reason,
+        standard: 'spore',
+      }, capacity);
+      continue;
+    }
+
     const mnft = mnftScriptForClient(client);
     if (type.codeHash === mnft.codeHash && type.hashType === 'type' && hexByteLength(type.args) >= 24) {
       const args = ccc.bytesFrom(type.args);
@@ -146,7 +178,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     amount: formatRawUdt(tokenAmounts.get(group.id) ?? 0n),
   }));
   const objectAssets = [...objectMap.values()].map((group) => ({ ...group, amount: t('assetdata.itemCount', { count: group.cellCount }) }));
-  const assets: AssetGroup[] = [...tokenAssets, ...objectAssets];
+  const assets: AssetGroup[] = [...tokenAssets, ...objectAssets.filter((group) => group.kind !== 'identity')];
   if (plainCount) {
     assets.push({
       id: 'plain',
@@ -159,7 +191,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     });
   }
 
-  const readonlyAssets: AssetGroup[] = [];
+  const readonlyAssets: AssetGroup[] = objectAssets.filter((group) => group.kind === 'identity');
   if (daoCount) {
     readonlyAssets.push({
       id: 'dao',

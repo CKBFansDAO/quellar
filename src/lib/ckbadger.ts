@@ -109,6 +109,7 @@ function tokenGroups(cells: CellResponse[]): AssetGroup[] {
       name: symbol,
       subtitle: `${display?.standard ?? cell.typeCellType ?? 'token'} · ${cell.typeScriptHash?.slice(0, 12) ?? 'unknown type'}…`,
       migratable: cell.dataSize === 16,
+      status: cell.dataSize === 16 ? undefined : 'pending',
       reason: cell.dataSize === 16 ? undefined : t('assetdata.udtExtPending'),
       standard: display?.standard ?? cell.typeCellType ?? undefined,
     }, cell);
@@ -119,6 +120,7 @@ function tokenGroups(cells: CellResponse[]): AssetGroup[] {
     amount: amounts.has(group.id) ? formatDecimal(amounts.get(group.id) ?? 0n, decimals.get(group.id) ?? 8) : undefined,
     name: symbols.get(group.id) ?? group.name,
     migratable: group.migratable && !unsupportedData.has(group.id),
+    status: unsupportedData.has(group.id) ? 'pending' as const : group.status,
     reason: unsupportedData.has(group.id) ? t('assetdata.udtExtPending') : group.reason,
   }));
 }
@@ -141,13 +143,16 @@ function objectGroups(cells: CellResponse[]): AssetGroup[] {
     itemCounts.set(collectionId, (itemCounts.get(collectionId) ?? 0) + 1);
     const standard = display?.standard ?? cell.typeCellType ?? 'object';
     const isMnft = standard === 'm-nft';
+    const isSpore = standard === 'spore';
+    const isKnownPending = !isMnft && !isSpore && standard !== 'unknown';
     addGroup(map, collectionId, {
       id: collectionId,
       kind: 'object',
       name: collectionName,
       subtitle: `${standard} · object collection`,
-      migratable: isMnft,
-      reason: isMnft ? t('assetdata.mnftCheck') : standard === 'unknown' ? t('assetdata.unknownProtocol') : t('assetdata.objectPending'),
+      migratable: isMnft || isSpore,
+      status: isKnownPending ? 'pending' : undefined,
+      reason: isMnft ? t('assetdata.mnftCheck') : isSpore ? t('assetdata.sporeCheck') : isKnownPending ? t('assetdata.objectPending') : t('assetdata.unknownProtocol'),
       standard,
     }, cell);
   }
@@ -158,7 +163,7 @@ function objectGroups(cells: CellResponse[]): AssetGroup[] {
   }));
 }
 
-function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: string, subtitle: string, migratable: boolean, reason?: string): AssetGroup[] {
+function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: string, subtitle: string, migratable: boolean, reason?: string, status?: AssetGroup['status']): AssetGroup[] {
   if (!cells.length) return [];
   return [{
     id: kind,
@@ -168,6 +173,7 @@ function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: stri
     capacity: cells.reduce((sum, cell) => sum + capacityOf(cell), 0n),
     cellCount: cells.length,
     migratable,
+    status,
     reason,
   }];
 }
@@ -212,6 +218,7 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey):
     t('assetdata.depReference'),
     false,
     t('assetdata.defaultExcluded'),
+    'excluded',
   );
   const unknown = simpleGroup(
     cells.filter((cell) => !cell.class || !['token', 'object', 'plain', 'dao', 'identity', 'script'].includes(cell.class)),
@@ -220,6 +227,7 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey):
     t('assetdata.depUncertain'),
     false,
     t('assetdata.defaultExcluded'),
+    'excluded',
   );
 
   const totalCapacity = BigInt(holdings.balance || summary.balance);

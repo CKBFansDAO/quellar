@@ -11,6 +11,7 @@ export interface AssetGroup {
   capacity: bigint;
   cellCount: number;
   migratable: boolean;
+  status?: 'pending' | 'excluded';
   reason?: string;
   standard?: string;
 }

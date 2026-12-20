@@ -69,8 +69,8 @@ function assetIconClass(kind: string): string {
 
 function assetStateLabel(asset: OverviewData['assets'][number]): string {
   if (asset.migratable) return t('asset.migratable');
-  if (asset.reason?.includes('待接入') || asset.reason?.includes('待开放')) return t('asset.pending');
-  if (asset.reason === '默认排除') return t('asset.excluded');
+  if (asset.status === 'pending') return t('asset.pending');
+  if (asset.status === 'excluded') return t('asset.excluded');
   return t('asset.readonly');
 }
 
