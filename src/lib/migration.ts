@@ -407,6 +407,10 @@ export async function buildMigrationPlan(sourceAddress: string, targetAddress: s
     ...classified.plain,
   ]);
   if (!selected.length) {
+    if (classified.excluded.length) {
+      const details = classified.excluded.map((row) => t('err.excludedRow', { label: row.label, count: row.count, reason: row.reason })).join(t('err.excludedSep'));
+      throw new Error(t('err.nothingToMigrateExcluded', { details }));
+    }
     throw new Error(t('err.nothingToMigrate'));
   }
 

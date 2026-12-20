@@ -12,7 +12,8 @@ export async function fetchOverview(address: string, client: ccc.Client, network
     return { ...data, lockName: localLock.name };
   };
   try {
-    return applyLockName(await fetchBadgerOverview(address, network));
+    const udtScripts = await Promise.all([ccc.KnownScript.XUdt, ccc.KnownScript.SUdt].map((known) => client.getKnownScript(known)));
+    return applyLockName(await fetchBadgerOverview(address, network, udtScripts));
   } catch (error) {
     const fallback = await fetchNodeOverview(address, client, network);
     const message = error instanceof Error ? error.message : String(error);

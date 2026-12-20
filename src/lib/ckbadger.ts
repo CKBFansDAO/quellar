@@ -30,6 +30,8 @@ interface CellResponse {
   class?: string;
   typeCellType?: string | null;
   typeScriptHash?: string | null;
+  typeCodeHash?: string | null;
+  typeHashType?: string | null;
   dataSize: number;
   display?: {
     kind?: string;
@@ -87,12 +89,15 @@ function addGroup(map: Map<string, AssetGroup>, key: string, init: Omit<AssetGro
   map.set(key, { ...init, capacity: capacityOf(cell), cellCount: 1 });
 }
 
-function tokenGroups(cells: CellResponse[]): AssetGroup[] {
+export type UdtScriptRef = { codeHash: string; hashType: string };
+
+function tokenGroups(cells: CellResponse[], udtScripts: UdtScriptRef[]): AssetGroup[] {
   const map = new Map<string, AssetGroup>();
   const amounts = new Map<string, bigint>();
   const decimals = new Map<string, number>();
   const symbols = new Map<string, string>();
   const unsupportedData = new Set<string>();
+  const unsupportedContract = new Set<string>();
 
   for (const cell of cells) {
     const display = cell.display;
@@ -102,15 +107,15 @@ function tokenGroups(cells: CellResponse[]): AssetGroup[] {
     decimals.set(id, decimal);
     symbols.set(id, symbol);
     if (display?.amount) amounts.set(id, (amounts.get(id) ?? 0n) + BigInt(display.amount));
+    const standardContract = udtScripts.some((script) => script.codeHash === cell.typeCodeHash && script.hashType === cell.typeHashType);
+    if (!standardContract) unsupportedContract.add(id);
     if (cell.dataSize !== 16) unsupportedData.add(id);
     addGroup(map, id, {
       id,
       kind: 'token',
       name: symbol,
       subtitle: `${display?.standard ?? cell.typeCellType ?? 'token'} · ${cell.typeScriptHash?.slice(0, 12) ?? 'unknown type'}…`,
-      migratable: cell.dataSize === 16,
-      status: cell.dataSize === 16 ? undefined : 'pending',
-      reason: cell.dataSize === 16 ? undefined : t('assetdata.udtExtPending'),
+      migratable: false,
       standard: display?.standard ?? cell.typeCellType ?? undefined,
     }, cell);
   }
@@ -119,9 +124,11 @@ function tokenGroups(cells: CellResponse[]): AssetGroup[] {
     ...group,
     amount: amounts.has(group.id) ? formatDecimal(amounts.get(group.id) ?? 0n, decimals.get(group.id) ?? 8) : undefined,
     name: symbols.get(group.id) ?? group.name,
-    migratable: group.migratable && !unsupportedData.has(group.id),
-    status: unsupportedData.has(group.id) ? 'pending' as const : group.status,
-    reason: unsupportedData.has(group.id) ? t('assetdata.udtExtPending') : group.reason,
+    migratable: !unsupportedContract.has(group.id) && !unsupportedData.has(group.id),
+    status: unsupportedContract.has(group.id) || unsupportedData.has(group.id) ? 'pending' as const : undefined,
+    reason: unsupportedContract.has(group.id)
+      ? t('assetdata.udtContractPending', { standard: group.standard ?? 'token' })
+      : unsupportedData.has(group.id) ? t('assetdata.udtExtPending') : undefined,
   }));
 }
 
@@ -178,7 +185,7 @@ function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: stri
   }];
 }
 
-export async function fetchBadgerOverview(address: string, network: NetworkKey): Promise<OverviewData> {
+export async function fetchBadgerOverview(address: string, network: NetworkKey, udtScripts: UdtScriptRef[]): Promise<OverviewData> {
   const root = API_ROOTS[network];
   const [summary, holdings, cells] = await Promise.all([
     fetchJson<AddressResponse>(`${root}/addresses/${encodeURIComponent(address)}`),
@@ -186,7 +193,7 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey):
     fetchCells(root, address),
   ]);
 
-  const token = tokenGroups(cells.filter((cell) => cell.class === 'token'));
+  const token = tokenGroups(cells.filter((cell) => cell.class === 'token'), udtScripts);
   const objects = objectGroups(cells.filter((cell) => cell.class === 'object'));
   const plain = simpleGroup(
     cells.filter((cell) => cell.class === 'plain'),
