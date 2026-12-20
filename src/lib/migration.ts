@@ -366,23 +366,27 @@ export async function findSignerOmnilockAddress(signer: ccc.Signer): Promise<str
   return addresses.find((item) => sameScriptType(item.script, omnilock))?.toString();
 }
 
+export async function readonlySignerFor(client: ccc.Client, lock: ccc.Script): Promise<ccc.Signer | undefined> {
+  const [pwLock, omnilock] = await Promise.all([
+    client.getKnownScript(ccc.KnownScript.PWLock),
+    client.getKnownScript(ccc.KnownScript.OmniLock),
+  ]);
+  const args = ccc.bytesFrom(lock.args);
+  if (sameScriptType(lock, pwLock) && args.length === 20) {
+    return new ccc.SignerEvmAddressReadonly(client, args);
+  }
+  if (sameScriptType(lock, omnilock) && (args[0] === 0x01 || args[0] === 0x12) && args.length >= 21) {
+    return new ccc.SignerEvmAddressReadonly(client, args.slice(1, 21));
+  }
+  return undefined;
+}
+
 export async function buildMigrationPlan(sourceAddress: string, targetAddress: string, signer: ccc.Signer): Promise<MigrationPlan> {
   const client = signer.client;
   const source = await ccc.Address.fromString(sourceAddress, client);
   const target = await ccc.Address.fromString(targetAddress, client);
   if (sameScript(source.script, target.script)) {
     throw new Error(t('err.sameLock'));
-  }
-  const [pwLock, omnilock] = await Promise.all([
-    client.getKnownScript(ccc.KnownScript.PWLock),
-    client.getKnownScript(ccc.KnownScript.OmniLock),
-  ]);
-  const isPwLock = sameScriptType(source.script, pwLock);
-  // Omnilock 仅开放旧版 EVM（auth flag 0x01）源；新版 Omnilock 通常是迁移目标，
-  // 其他 auth 类型（secp256k1、JoyID 等）在独立验证前不开放。
-  const isLegacyOmnilock = sameScriptType(source.script, omnilock) && ccc.bytesFrom(source.script.args)[0] === 0x01;
-  if (!isPwLock && !isLegacyOmnilock) {
-    throw new Error(t('err.lockNotOpen'));
   }
   if (!(await signerControlsAddress(signer, sourceAddress))) {
     throw new Error(t('err.notControlled'));

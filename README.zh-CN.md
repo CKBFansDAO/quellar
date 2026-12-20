@@ -2,7 +2,7 @@
 
 **[English → README.md](README.md)**
 
-一个无后端的 CKB 资产总览与换锁迁移工具。连接钱包，看清你在所有 CKB 地址上的每一项资产，并把资产从已弃用的锁（PW Lock、旧版 Omnilock EVM）迁移到现代 Omnilock——签名前提供完整的守恒证明。
+一个无后端的 CKB 资产总览与换锁迁移工具。连接钱包，看清你在所有 CKB 地址上的每一项资产，并把资产从任意锁迁移到新的锁——例如从已弃用的 PW Lock / 旧版 Omnilock EVM 迁到现代 Omnilock，或迁到抗量子 SPHINCS+ 锁——签名前提供完整的守恒证明。
 
 ![资产总览](docs/images/overview-zh.png)
 
@@ -29,7 +29,7 @@
 | Spore / DOB 与 cluster（V1 与 V2） | ✅ 含 cobuild actions；V2 witness 已链上验证 |
 | NervosDAO | 🔒 只读（两阶段提取，不在 MVP 内） |
 | DID / 身份资产 | 🔒 设计上只读 |
-| 源锁 | PW Lock、旧版 Omnilock EVM——其他锁在独立验证后逐步开放 |
+| 源锁 | 当前连接钱包能控制的任意锁（已在 testnet 验证：PW Lock、旧版 Omnilock EVM、Secp256k1 Blake160、通过 Khie 抗量子账户签名的 SPHINCS+）。只读预览仅支持 PW Lock / Omnilock EVM；所有交易广播前必须通过节点 dry-run |
 
 已在测试网用真实签名交易验证，例如一笔交易同时迁移 plain CKB + V2 spore + 其 cluster（[`0x43aa917c…`](https://explorer.ckbccc.com/testnet/tx/0x43aa917c83b94243a57abc110d15549d14f2fe4f44eb2fd4614209a716504db9)），以及旧版 Omnilock 迁移（[`0xc2c9aa80…`](https://explorer.ckbccc.com/testnet/tx/0xc2c9aa801b195973361e4818591586aae9451f51ba4c18f18e23847e21d69ed5)）。完整边界见 [`docs/frontend-architecture.md`](docs/frontend-architecture.md)。
 

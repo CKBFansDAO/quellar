@@ -3,6 +3,7 @@ import type { AssetGroup, NetworkKey, OverviewData } from './model';
 import { hexByteLength } from './model';
 import { mnftScriptForClient } from './migration';
 import { t } from './i18n';
+import { isSphincsLock } from './sphincs';
 
 const SHANNONS_PER_BYTE = 100_000_000n;
 
@@ -23,7 +24,8 @@ function formatRawUdt(raw: bigint): string {
   return fraction ? `${whole.toLocaleString('en-US')}.${fraction}` : whole.toLocaleString('en-US');
 }
 
-export async function identifyLock(client: ccc.Client, lock: ccc.Script): Promise<{ name: string; deprecated: boolean; unknown?: boolean }> {
+export async function identifyLock(client: ccc.Client, lock: ccc.Script): Promise<{ name: string; deprecated: boolean; unknown?: boolean; quantum?: boolean }> {
+  if (isSphincsLock(client, lock)) return { name: t('lock.sphincs'), deprecated: false, quantum: true };
   const candidates: Array<[string, ccc.KnownScript, boolean]> = [
     ['PW Lock', ccc.KnownScript.PWLock, true],
     ['Omnilock', ccc.KnownScript.OmniLock, false],

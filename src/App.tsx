@@ -307,6 +307,7 @@ export default function App() {
                 sourceAddress={overview.address}
                 sourceLockName={overview.lockName}
                 pendingTxCount={overview.pendingTxCount}
+                assets={overview.assets}
                 onMigrated={() => setRefreshKey((value) => value + 1)}
               />
 

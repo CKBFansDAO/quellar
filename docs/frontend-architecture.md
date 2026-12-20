@@ -53,7 +53,7 @@ CKBadger 只是展示索引层，不是交易构造的可信来源。后续迁�
 - fee completion 禁止自动追加输入（`shouldAddInputs: false`），因为迁移范围是显式的；多余 capacity 合并进 plain CKB 输出；
 - 签名前展示的交易必须是最终送入 signer 的交易；签名后比较 raw transaction，若钱包准备过程有任何修改则停止并要求重新生成；
 - 已接入签名、节点 dry-run、广播的执行路径，并已在 testnet 完成端到端验收（见下文）；
-- 只读观察模式可以用源 PW Lock 推导出的 `SignerEvmAddressReadonly` 生成交易预览。预览只用于核对 witness 占位、cell deps、capacity 与 fee，不能签名；连接控制源地址的钱包后必须重新生成。
+- 只读观察模式可以用源 PW Lock / Omnilock EVM 推导出的 `SignerEvmAddressReadonly` 生成交易预览（旧实现直接把 Omnilock args 当作 EVM 地址，已修正为取 args[1..21]）。预览只用于核对 witness 占位、cell deps、capacity 与 fee，不能签名；连接控制源地址的钱包后必须重新生成。
 
 后续迁移引擎仍需要：
 
@@ -78,11 +78,23 @@ CKBadger 只是展示索引层，不是交易构造的可信来源。后续迁�
 - `TxActivity`（交易记录面板）列出本网络回执，支持手动刷新链上状态与展开明细；
 - 状态未知（长时间 unknown）时明确提示可能被逐出交易池、需要重新广播，不伪装成功。
 
-## 已开放的源锁
+## 源锁范围
 
-- PW Lock 与旧版 Omnilock EVM（auth flag 0x01）；新版 Omnilock 通常是迁移目标，其他 auth 类型（secp256k1、JoyID 等）在独立验证后逐步开放。
-- 构造管线锁无关；witness 大小与 lock cell dep 由 CCC signer 的 prepareTransaction 统一处理，完整覆盖新旧两种 Omnilock EVM 与 PW Lock。
+- 目标态是任意锁之间换锁，因此源锁不再设白名单：只要当前连接的 signer 的 `getAddressObjs()` 包含源地址，就可以生成待签名交易。
+- 构造管线锁无关；witness 大小与 lock cell dep 由 signer 的 `prepareTransaction` 统一处理。安全网不依赖锁类型：签名后 raw transaction 必须不变，广播前必须通过节点 dry-run（`test_tx_pool_accept`）；signer 无法正确签名或 witness 占位不足导致手续费偏低时，交易在 dry-run 阶段被拒，不会广播。
+- 只读预览只对能推导只读 EVM signer 的源锁开放：PW Lock（args 为 20-byte EVM 地址）与 Omnilock EVM（auth flag 0x01 / 0x12，取 args[1..21]），见 `readonlySignerFor`。其他锁（secp256k1、JoyID、SPHINCS+ 等）只凭地址无法估算 witness，必须连接控制该地址的钱包后生成。
+- 已在 testnet 真实广播验证的源锁：PW Lock、旧版 Omnilock EVM、SPHINCS+、Secp256k1 Blake160（tx 0x2cbc5a6514d0c848c572722d39fe23e6b1bf760610925c4a9bb445f7827f4376，secp256k1 → SPHINCS+，签名后 raw 不变，dry-run cycles 1652528，源地址清零）。其他锁依赖对应钱包 signer 的 prepare/sign 实现，首次使用时以 dry-run 结果为准。
 - 旧版 Omnilock 源已经 testnet 真实广播验证：tx 0xc2c9aa801b195973361e4818591586aae9451f51ba4c18f18e23847e21d69ed5，plain CKB 迁移，签名后 raw 不变，dry-run cycles 1437596，源地址清零。
+
+## 抗量子锁（SPHINCS+）
+
+- 识别：CCC 已在 1.x 线（`@ckb-ccc/core@1.25.0`）新增 `KnownScript.Sphincs`，但当前使用的 2.0 next 线尚未包含。`src/lib/sphincs.ts` 暂按网络维护与 CCC dev 分支一致的部署元数据（mainnet `type` 0x302d35…；Pudge testnet `data2` 0x147ecb…），并要求 args 恰好 32 bytes；2.x 带上 `KnownScript.Sphincs` 后应切换到 `client.getKnownScript`。
+- 不直接依赖 `@ckb-ccc/sphincs-lock`：它依赖 CCC core 1.x，与本项目的 2.0 next 不能混用；且签名由钱包完成，Quellar 不需要本地 SLH-DSA 实现。
+- 签名：Khie（v0.9.1 起）的抗量子账户通过 CCC connector 内置的 Khie 配对（`SignerJsonRpc`）连接。`prepare_transaction` / `sign_transaction` 在钱包端由 `sphincsLock` signer 完成（加 cell dep、按参数集写入 witness 占位、`CKB_TX_MESSAGE_ALL` 签名）；Quellar 管线不变，签名后 raw transaction 不变保护照常生效。
+- 源地址：SPHINCS+ 可作为源锁，但不支持只读预览——地址 args 是公钥哈希，无法推导参数集与 witness 大小，必须连接控制该地址的钱包后生成。
+- 目标地址：识别为“抗量子锁（SPHINCS+）”，与未知锁一样要求额外勾选确认（PRD 7.2 第 3 条）。
+- 广播：输出含 SPHINCS+ lock 时，`sendTransactionDry` / `sendTransaction` 显式使用 `passthrough` outputs validator（部分节点默认 `well_known_scripts_only` 会拒绝自定义锁输出），其他交易保持节点默认策略。
+- 验收（2026-12，testnet，sha2-128s，headless：CCC 2.0 管线 + 通过字节序列化桥接 `@ckb-ccc/sphincs-lock` 私钥 signer，模拟 Khie JSON-RPC 往返）：SPHINCS+ → SPHINCS+ `0x2bb750280ab5da3ba671439594fb7ccdfa0024e5a677c4704d201fe80b21c93b`，反向 `0x490e52e8c15827fa93d95e375508eee421498243d1754abd2ae6e9c754be8d4a`；均签名后 raw 不变、dry-run 约 12M cycles、源地址清零。尚未用真机 Khie 走 UI 签名；含 SPHINCS+ 源的 UDT / mNFT / Spore（含 cobuild）迁移尚未单独上链验证。
 
 ## 验证命令
 

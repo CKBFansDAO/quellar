@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type React from 'react';
 import { ccc } from '@ckb-ccc/connector-react';
 import type { MigrationPlan } from './lib/migration';
-import { buildMigrationPlan, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, signerControlsAddress } from './lib/migration';
+import { buildMigrationPlan, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress } from './lib/migration';
 import { formatCkb, shortAddress, explorerTxUrl } from './lib/model';
 import { queryChainStatus, receiptFromPlan, upsertReceipt } from './lib/receipts';
 import { identifyLock } from './lib/nodeOverview';
-import { t, tp, useLang, locale } from './lib/i18n';
+import { isSphincsLock, outputsValidatorFor } from './lib/sphincs';
+import { getLang, t, tp, useLang, locale } from './lib/i18n';
 import { SplitAmount } from './SplitAmount';
 import type { ChainTxStatus, MigrationReceipt } from './lib/receipts';
+import type { AssetGroup } from './lib/model';
 
 type MigrationStage = 'idle' | 'building' | 'ready' | 'signing' | 'validating' | 'broadcasting' | 'sent';
 
@@ -15,10 +18,61 @@ function shortHash(hash: string): string {
   return `${hash.slice(0, 12)}…${hash.slice(-8)}`;
 }
 
-export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount = 0, onMigrated }: {
+type CheckKey = 'ownership' | 'exchange' | 'wallet' | 'notQuantum';
+type TargetLock = { name: string; quantum?: boolean; unknown?: boolean };
+type TargetCheck = { status: 'invalid' | 'network' | 'same' } | { status: 'ok'; lock: TargetLock };
+
+function TargetHelp() {
+  useLang();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [arrowX, setArrowX] = useState(0);
+  const bubbleId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const trigger = triggerRef.current;
+    const head = trigger?.closest('.field-head');
+    if (trigger && head) setArrowX(trigger.getBoundingClientRect().left - head.getBoundingClientRect().left + trigger.offsetWidth / 2);
+    const onPointer = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  return (
+    <span className="help-wrap" ref={wrapRef}>
+      <button ref={triggerRef} type="button" className={`help-trigger ${open ? 'open' : ''}`} aria-label={t('migration.targetHelp.label')} aria-expanded={open} aria-controls={bubbleId} onClick={() => setOpen((value) => !value)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M6.1 6.2a1.95 1.95 0 1 1 2.7 1.8c-.5.2-.8.62-.8 1.15v.35" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /><circle cx="8" cy="11.4" r=".85" fill="currentColor" /></svg>
+      </button>
+      {open && (
+        <span className="help-bubble" id={bubbleId} role="note" style={{ '--arrow-x': `${arrowX}px` } as React.CSSProperties}>
+          <strong>{t('migration.targetHelp.title')}</strong>
+          <span>{t('migration.targetHelp.body')}</span>
+          <small>{t('migration.targetHelp.hint')}</small>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function summarizeAssets(assets: AssetGroup[]): string {
+  const names = [...new Set(assets.map((asset) => asset.name))];
+  const list = new Intl.ListFormat(locale(), { style: 'short', type: 'conjunction' });
+  if (names.length <= 3) return list.format(names);
+  return t('checks.assetsMore', { names: names.slice(0, 3).join(getLang() === 'zh' ? '、' : ', '), count: names.length });
+}
+
+export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount = 0, assets = [], onMigrated }: {
   sourceAddress: string;
   sourceLockName: string;
   pendingTxCount?: number;
+  assets?: AssetGroup[];
   onMigrated: () => void;
 }) {
   useLang();
@@ -34,6 +88,53 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
   const [receipt, setReceipt] = useState<MigrationReceipt | null>(null);
   const [chainStatus, setChainStatus] = useState<ChainTxStatus | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sourceIsSphincs, setSourceIsSphincs] = useState(false);
+  const [previewSigner, setPreviewSigner] = useState<ccc.Signer | undefined>(undefined);
+  const [targetCheck, setTargetCheck] = useState<TargetCheck | null>(null);
+  const [targetFocused, setTargetFocused] = useState(false);
+  const targetLock = targetCheck?.status === 'ok' ? targetCheck.lock : null;
+  const [acks, setAcks] = useState<Partial<Record<CheckKey, boolean>>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    setSourceIsSphincs(false);
+    setPreviewSigner(undefined);
+    ccc.Address.fromString(sourceAddress, client)
+      .then(async ({ script }) => {
+        const readonly = await readonlySignerFor(client, script);
+        if (cancelled) return;
+        setSourceIsSphincs(isSphincsLock(client, script));
+        setPreviewSigner(readonly);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [sourceAddress, client]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setTargetCheck(null);
+    setAcks({});
+    const input = targetInput.trim();
+    if (!input) return;
+    const otherPrefix = client.addressPrefix === 'ckb' ? 'ckt' : 'ckb';
+    if (input.toLowerCase().startsWith(`${otherPrefix}1`)) {
+      setTargetCheck({ status: 'network' });
+      return;
+    }
+    (async () => {
+      let next: TargetCheck;
+      try {
+        const [target, source] = await Promise.all([ccc.Address.fromString(input, client), ccc.Address.fromString(sourceAddress, client)]);
+        next = target.script.eq(source.script)
+          ? { status: 'same' }
+          : { status: 'ok', lock: await identifyLock(client, target.script).catch(() => ({ name: t('lock.unknown'), unknown: true })) };
+      } catch {
+        next = { status: 'invalid' };
+      }
+      if (!cancelled) setTargetCheck(next);
+    })();
+    return () => { cancelled = true; };
+  }, [targetInput, sourceAddress, client]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +157,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
     setReceipt(null);
     setChainStatus(null);
     setCopied(false);
-  }, [sourceAddress, targetInput, tailConfirm, signer]);
+  }, [sourceAddress, targetInput, tailConfirm, acks, signer]);
 
   const fillOmnilock = async () => {
     if (!signer) return;
@@ -65,6 +166,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       const address = await findSignerOmnilockAddress(signer);
       if (!address) throw new Error(t('err.noOmnilock'));
       setTargetInput(address);
+      setTailConfirm('');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -78,8 +180,8 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       const canUseConnectedSigner = Boolean(signer && controlsSource);
       let constructionSigner = signer;
       if (!canUseConnectedSigner || !constructionSigner) {
-        const source = await ccc.Address.fromString(sourceAddress, client);
-        constructionSigner = new ccc.SignerEvmAddressReadonly(client, source.script.args);
+        if (!previewSigner) throw new Error(t('err.previewUnsupported'));
+        constructionSigner = previewSigner;
       }
       const nextPlan = await buildMigrationPlan(sourceAddress, targetInput.trim(), constructionSigner);
       setPlan(nextPlan);
@@ -105,10 +207,11 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       }
 
       setStage('validating');
-      const acceptedCycles = BigInt(await signer.client.sendTransactionDry(signedTx));
+      const validator = outputsValidatorFor(signer.client, signedTx);
+      const acceptedCycles = BigInt(await signer.client.sendTransactionDry(signedTx, validator));
 
       setStage('broadcasting');
-      const hash = await signer.client.sendTransaction(signedTx);
+      const hash = await signer.client.sendTransaction(signedTx, validator);
       const network = signer.client.addressPrefix === 'ckb' ? 'mainnet' : 'testnet';
       const { script: targetScript } = await ccc.Address.fromString(plan.targetAddress, signer.client);
       const targetLock = await identifyLock(signer.client, targetScript).catch(() => ({ name: t('lock.unknown'), deprecated: false }));
@@ -182,7 +285,53 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
   const previewMode = !signer || controlsSource === false;
   const sessionActive = Boolean(plan || receipt) || busy;
   const blockedByPending = pendingTxCount > 0 && !sessionActive;
-  const canBuild = Boolean(targetInput.trim() && tailConfirmed && (!signer || controlsSource !== null)) && !busy && !blockedByPending;
+  const customAssets = assets.filter((asset) => asset.migratable && asset.kind !== 'ckb');
+  const hasCustomAssets = customAssets.length > 0;
+  const checks: Array<{ key: CheckKey; label: string; body: string; danger?: boolean }> = [];
+  if (targetInput.trim()) {
+    if (targetLock && (targetLock.quantum || targetLock.unknown)) {
+      checks.push({ key: 'ownership', label: t('checks.ownership.label'), body: targetLock.quantum ? t('checks.ownership.quantumBody') : t('checks.ownership.unknownBody') });
+    }
+    if (hasCustomAssets) {
+      checks.push({ key: 'exchange', label: t('checks.exchange.label'), body: t('checks.exchange.body') });
+      checks.push({ key: 'wallet', label: t('checks.wallet.label'), body: t('checks.wallet.body') });
+    }
+    if (targetLock && !targetLock.quantum) {
+      checks.push({ key: 'notQuantum', label: t('checks.notQuantum.label'), body: t('checks.notQuantum.body', { lock: targetLock.name }), danger: true });
+    }
+  }
+  const checkedCount = checks.filter((check) => acks[check.key]).length;
+  const allChecked = checkedCount === checks.length;
+  const previewBlocked = previewMode && !previewSigner;
+  const targetValid = targetCheck?.status === 'ok';
+  const showTargetError = targetCheck !== null && targetCheck.status !== 'ok' && (targetCheck.status !== 'invalid' || !targetFocused || targetInput.trim().length >= 46);
+  const network = client.addressPrefix === 'ckb' ? 'mainnet' : 'testnet';
+  const targetMessage: { tone: 'error' | 'warning' | 'ok'; text: string } | null = showTargetError
+    ? {
+        tone: 'error',
+        text: targetCheck.status === 'network'
+          ? t('target.network', { other: network === 'mainnet' ? 'testnet' : 'mainnet', network })
+          : targetCheck.status === 'same' ? t('target.same') : t('target.invalid'),
+      }
+    : targetLock
+      ? targetLock.quantum
+        ? { tone: 'ok', text: t('target.quantum') }
+        : { tone: 'warning', text: targetLock.unknown ? t('target.unknown') : t('target.notQuantum', { lock: targetLock.name }) }
+      : null;
+  const canBuild = Boolean(targetValid && tailConfirmed && allChecked && (!signer || controlsSource !== null)) && !busy && !blockedByPending && !previewBlocked;
+  const ctaHint = blockedByPending
+    ? t('cta.pending')
+    : previewBlocked
+      ? t('cta.noPreview')
+      : !targetInput.trim()
+        ? t('cta.needTarget')
+        : !targetValid
+          ? t('cta.fixTarget')
+          : !tailConfirmed
+          ? t('cta.needTail')
+          : !allChecked
+            ? t('cta.needChecks', { count: checks.length - checkedCount })
+            : previewMode ? t('cta.readyPreview') : t('cta.ready');
 
   return (
     <section className="panel" id="migration">
@@ -193,28 +342,72 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
         <div className="route-card">
           <div className="route-end"><span>{t('migration.from')}</span><strong>{sourceLockName}</strong><code>{shortAddress(sourceAddress)}</code></div>
           <svg viewBox="0 0 44 20" className="route-arrow" aria-hidden="true"><path d="M2 10h36m0 0-7-7m7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <div className="route-end"><span>{t('migration.to')}</span><strong>{t('migration.target')}</strong><code>{targetInput ? shortAddress(targetInput) : t('migration.targetPlaceholder')}</code></div>
+          <div className="route-end"><span>{t('migration.to')}</span><strong>{targetLock && !targetLock.unknown ? targetLock.name : t('migration.target')}</strong><code>{targetInput ? shortAddress(targetInput) : t('migration.targetPlaceholder')}</code></div>
         </div>
 
-        {!signer && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.readonlyNotice.title')}</strong><p>{t('migration.readonlyNotice.body')}</p></div></div>}
-        {signer && controlsSource === false && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.notControlled.title')}</strong><p>{t('migration.notControlled.body')}</p></div></div>}
+        {!signer && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.readonlyNotice.title')}</strong><p>{previewSigner ? t('migration.readonlyNotice.body') : t('err.previewUnsupported')}</p></div></div>}
+        {signer && controlsSource === false && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.notControlled.title')}</strong><p>{previewSigner ? t('migration.notControlled.body') : t('err.previewUnsupported')}</p></div></div>}
         {signer && controlsSource && !plan && !blockedByPending && <div className="notice success"><span className="notice-icon success-check" aria-hidden="true"></span><div><strong>{t('migration.controlled.title')}</strong><p>{t('migration.controlled.body')}</p></div></div>}
+        {sourceIsSphincs && <div className="notice"><span className="notice-icon">i</span><div><strong>{t('migration.sphincsSource.title')}</strong><p>{t('migration.sphincsSource.body')}</p></div></div>}
         {blockedByPending && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.pendingNotice.title')}</strong><p>{t('migration.pendingNotice.body', { count: pendingTxCount })}</p></div></div>}
 
-        <label className="field-label">
-          <span>{t('migration.targetInput')}</span>
-          <input value={targetInput} onChange={(event) => { setTargetInput(event.target.value); setTailConfirm(''); }} placeholder={t('migration.targetInputPlaceholder')} spellCheck={false} className="mono" />
-        </label>
-        {targetTail.length === 6 && (
+        <div className="field-label">
+          <div className="field-head">
+            <span className="field-title"><label htmlFor="migration-target">{t('migration.targetInput')}</label><TargetHelp /></span>
+            {signer?.type === ccc.SignerType.EVM && <button type="button" className="link-button" onClick={fillOmnilock} disabled={busy}>{t('migration.fillOmnilock')}</button>}
+          </div>
+          <input
+            id="migration-target"
+            value={targetInput}
+            onChange={(event) => { setTargetInput(event.target.value); setTailConfirm(''); }}
+            onFocus={() => setTargetFocused(true)}
+            onBlur={() => setTargetFocused(false)}
+            placeholder={t('migration.targetInputPlaceholder')}
+            spellCheck={false}
+            className={`mono ${targetMessage?.tone === 'error' ? 'invalid' : ''}`}
+            aria-invalid={targetMessage?.tone === 'error'}
+            aria-describedby={targetMessage ? 'migration-target-msg' : undefined}
+          />
+          {targetMessage && (
+            <p className={`field-msg ${targetMessage.tone}`} id="migration-target-msg" role={targetMessage.tone === 'error' ? 'alert' : undefined}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                {targetMessage.tone === 'ok'
+                  ? <path d="m5.3 8.2 1.8 1.8 3.6-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  : <><path d="M8 4.7v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><circle cx="8" cy="11.1" r=".85" fill="currentColor" /></>}
+              </svg>
+              <span>{targetMessage.text}</span>
+            </p>
+          )}
+        </div>
+        {targetValid && targetTail.length === 6 && (
           <label className="field-label tail-confirm">
             <span>{tp('migration.tailConfirm', { tail: <code>{targetTail}</code> })}</span>
             <input value={tailConfirm} onChange={(event) => setTailConfirm(event.target.value)} placeholder={targetTail} spellCheck={false} className="mono" />
           </label>
         )}
-        {targetTail.length === 6 && tailConfirm && !tailConfirmed && <p className="field-error">{t('migration.tailMismatch')}</p>}
-        <div className="button-row">
-          <button className="button secondary" onClick={fillOmnilock} disabled={!signer || busy}>{t('migration.useOmnilock')}</button>
-          <button className="button primary" onClick={buildPlan} disabled={!canBuild}>{stage === 'building' ? t('migration.building') : previewMode ? t('migration.buildPreview') : t('migration.build')}</button>
+        {targetValid && targetTail.length === 6 && tailConfirm && !tailConfirmed && <p className="field-error">{t('migration.tailMismatch')}</p>}
+        {checks.length > 0 && (
+          <div className={`precheck ${allChecked ? 'complete' : ''}`} role="group" aria-labelledby="precheck-title">
+            <div className="precheck-head">
+              <strong id="precheck-title">{t('checks.title')}</strong>
+              <span className="precheck-count" aria-live="polite">{t('checks.progress', { done: checkedCount, total: checks.length })}</span>
+            </div>
+            <p className="precheck-intro">{hasCustomAssets ? t('checks.introAssets', { assets: summarizeAssets(customAssets) }) : t('checks.introTarget')}</p>
+            {checks.map((check) => (
+              <label key={check.key} className={`precheck-item ${check.danger ? 'danger' : ''} ${acks[check.key] ? 'checked' : ''}`}>
+                <input type="checkbox" checked={Boolean(acks[check.key])} onChange={(event) => setAcks((current) => ({ ...current, [check.key]: event.target.checked }))} />
+                <span className="precheck-text">
+                  <strong>{check.label}</strong>
+                  <small>{check.body}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="cta-block">
+          <button className="button primary wide" onClick={buildPlan} disabled={!canBuild}>{stage === 'building' ? t('migration.building') : previewMode ? t('migration.buildPreview') : t('migration.build')}</button>
+          {!plan && !busy && <p className={`cta-hint ${canBuild ? 'ready' : ''}`} aria-live="polite">{ctaHint}</p>}
         </div>
 
         {error && <div className="notice danger"><span className="notice-icon">!</span><div><strong>{t('migration.failed')}</strong><p>{error}</p></div></div>}
@@ -335,7 +528,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
               <textarea readOnly value={plan.rawTransaction} rows={7} className="raw-tx" />
             </details>
 
-            {stage !== 'sent' && !planPreview && <button className="button primary wide" onClick={signAndBroadcast} disabled={busy}>{stage === 'signing' ? t('sign.waiting') : stage === 'validating' ? t('sign.validating') : stage === 'broadcasting' ? t('sign.broadcasting') : t('sign.confirm')}</button>}
+            {stage !== 'sent' && !planPreview && <button className="button primary wide" onClick={signAndBroadcast} disabled={busy || !allChecked}>{stage === 'signing' ? t('sign.waiting') : stage === 'validating' ? t('sign.validating') : stage === 'broadcasting' ? t('sign.broadcasting') : t('sign.confirm')}</button>}
 
             {stage === 'sent' && receipt && (
               <div className="exec-panel">

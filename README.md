@@ -2,7 +2,7 @@
 
 **[中文文档 → README.zh-CN.md](README.zh-CN.md)**
 
-A backend-free CKB asset overview and lock migration tool. Connect your wallet, see every asset across all your CKB addresses, and migrate assets from deprecated locks (PW Lock, legacy Omnilock EVM) to modern Omnilock — with full conservation proofs before you sign.
+A backend-free CKB asset overview and lock migration tool. Connect your wallet, see every asset across all your CKB addresses, and migrate assets from any lock to a new one — e.g. from deprecated PW Lock / legacy Omnilock EVM to modern Omnilock, or to a quantum-resistant SPHINCS+ lock — with full conservation proofs before you sign.
 
 ![Asset overview](docs/images/overview-en.png)
 
@@ -29,7 +29,7 @@ A backend-free CKB asset overview and lock migration tool. Connect your wallet, 
 | Spore / DOB + clusters (V1 & V2) | ✅ with cobuild actions; V2 witness verified on-chain |
 | NervosDAO | 🔒 read-only (two-phase withdrawal, not in MVP) |
 | DID / identity assets | 🔒 read-only by design |
-| Source locks | PW Lock, legacy Omnilock EVM — others open after independent verification |
+| Source locks | Any lock the connected wallet controls (verified on testnet: PW Lock, legacy Omnilock EVM, Secp256k1 Blake160, SPHINCS+ via a Khie post-quantum account). Read-only preview is available for PW Lock / Omnilock EVM only; every transaction must pass a node dry-run before broadcast |
 
 Verified on testnet with real signed transactions, e.g. a single transaction migrating plain CKB + a V2 spore + its cluster ([`0x43aa917c…`](https://explorer.ckbccc.com/testnet/tx/0x43aa917c83b94243a57abc110d15549d14f2fe4f44eb2fd4614209a716504db9)) and a legacy Omnilock migration ([`0xc2c9aa80…`](https://explorer.ckbccc.com/testnet/tx/0xc2c9aa801b195973361e4818591586aae9451f51ba4c18f18e23847e21d69ed5)). See [`docs/frontend-architecture.md`](docs/frontend-architecture.md) for the full boundary list.
 
