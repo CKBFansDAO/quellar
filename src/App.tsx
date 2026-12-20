@@ -269,7 +269,7 @@ export default function App() {
                   <span className={`wa-radio ${item.address === activeAddress ? 'on' : ''}`} aria-hidden="true" />
                   <span className={`wa-lock ${item.deprecated ? 'deprecated' : ''}`}>{item.lockName}</span>
                   <span className="wa-addr mono">{shortAddress(item.address)}</span>
-                  <span className="wa-balance">{item.recommended && <span className="badge blue wa-rec">{t('addresses.recommended')}</span>}{item.balance === null ? '—' : <span className="wa-amount"><SplitAmount value={formatCkb(item.balance)} suffix=" CKB" /></span>}</span>
+                  <span className="wa-balance">{item.balance === null ? '—' : <span className="wa-amount"><SplitAmount value={formatCkb(item.balance)} suffix=" CKB" /></span>}</span>
                   <button
                     className={`wa-copy ${copiedAddress === item.address ? 'done' : ''}`}
                     title={copiedAddress === item.address ? t('addresses.copied') : t('addresses.copy')}

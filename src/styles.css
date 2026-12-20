@@ -353,7 +353,6 @@ code, .mono { font-family: var(--mono); }
 @media (max-width: 640px) {
   .wallet-address-row { flex-wrap: wrap; gap: 6px 8px; align-content: flex-start; }
   .wa-balance { order: 2; flex-basis: 100%; margin-left: 0; justify-content: flex-end; flex-wrap: wrap; row-gap: 4px; white-space: nowrap; }
-  .wa-rec { margin-right: auto; }
   .wa-addr { order: 3; flex: 0 1 auto; font-size: 12px; color: var(--muted); }
 }
 
