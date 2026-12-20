@@ -205,6 +205,10 @@ export default function App() {
     return () => { cancelled = true; };
   }, [activeAddress, client, network, refreshKey, lang]);
 
+  useEffect(() => {
+    document.title = t('meta.title');
+  }, [lang]);
+
   const switchNetwork = (next: NetworkKey) => {
     if (next === network) return;
     setOverview(null);
