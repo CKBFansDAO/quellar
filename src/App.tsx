@@ -38,7 +38,13 @@ function WalletButton() {
   useLang();
   const { open, disconnect, wallet, signerInfo } = ccc.useCcc();
   if (signerInfo) {
-    return <button className="button secondary" onClick={disconnect}>{t('wallet.disconnect', { name: wallet?.name ?? signerInfo.name })}</button>;
+    const label = t('wallet.disconnect', { name: wallet?.name ?? signerInfo.name });
+    return (
+      <button className="button secondary wallet-connected" onClick={disconnect} aria-label={label} title={label}>
+        <span className="wb-text">{label}</span>
+        <svg className="wb-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 2.5h-2a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2M10 5l3 3-3 3M12.7 8H6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+    );
   }
   return <button className="button primary" onClick={open}>{t('wallet.connect')}</button>;
 }
@@ -263,8 +269,7 @@ export default function App() {
                   <span className={`wa-radio ${item.address === activeAddress ? 'on' : ''}`} aria-hidden="true" />
                   <span className={`wa-lock ${item.deprecated ? 'deprecated' : ''}`}>{item.lockName}</span>
                   <span className="wa-addr mono">{shortAddress(item.address)}</span>
-                  {item.recommended && <span className="badge blue">{t('addresses.recommended')}</span>}
-                  <span className="wa-balance">{item.balance === null ? '—' : <SplitAmount value={formatCkb(item.balance)} suffix=" CKB" />}</span>
+                  <span className="wa-balance">{item.recommended && <span className="badge blue wa-rec">{t('addresses.recommended')}</span>}{item.balance === null ? '—' : <span className="wa-amount"><SplitAmount value={formatCkb(item.balance)} suffix=" CKB" /></span>}</span>
                   <button
                     className={`wa-copy ${copiedAddress === item.address ? 'done' : ''}`}
                     title={copiedAddress === item.address ? t('addresses.copied') : t('addresses.copy')}
