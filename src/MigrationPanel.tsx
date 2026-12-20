@@ -347,7 +347,6 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
 
         {!signer && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.readonlyNotice.title')}</strong><p>{previewSigner ? t('migration.readonlyNotice.body') : t('err.previewUnsupported')}</p></div></div>}
         {signer && controlsSource === false && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.notControlled.title')}</strong><p>{previewSigner ? t('migration.notControlled.body') : t('err.previewUnsupported')}</p></div></div>}
-        {signer && controlsSource && !plan && !blockedByPending && <div className="notice success"><span className="notice-icon success-check" aria-hidden="true"></span><div><strong>{t('migration.controlled.title')}</strong><p>{t('migration.controlled.body')}</p></div></div>}
         {sourceIsSphincs && <div className="notice"><span className="notice-icon">i</span><div><strong>{t('migration.sphincsSource.title')}</strong><p>{t('migration.sphincsSource.body')}</p></div></div>}
         {blockedByPending && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.pendingNotice.title')}</strong><p>{t('migration.pendingNotice.body', { count: pendingTxCount })}</p></div></div>}
 

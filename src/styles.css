@@ -204,7 +204,6 @@ code, .mono { font-family: var(--mono); }
 .notice.success { background: var(--success-soft); color: #24543d; }
 .notice.warning { background: var(--warning-soft); color: #68430e; }
 .notice-icon { display: grid; place-items: center; width: 21px; height: 21px; flex: none; border-radius: 50%; background: rgba(255,255,255,.58); color: var(--muted); font-size: 12px; font-weight: 800; }
-.notice-icon.success-check::before { content: ""; width: 8px; height: 5px; border-left: 2px solid var(--success); border-bottom: 2px solid var(--success); transform: rotate(-45deg) translateY(-1px); }
 .notice strong { display: block; font-size: 13px; }
 .notice p { margin: 2px 0 0; color: inherit; opacity: .82; font-size: 12.5px; }
 .check-list { display: grid; gap: 10px; }
