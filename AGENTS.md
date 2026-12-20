@@ -15,6 +15,10 @@ pnpm dev --host 127.0.0.1 --port 5173
 - Selected visual direction: Clarity Pastel in `design/v1/`
 - Do not copy implementation or visuals from the old Omiga codebase; use it only as product knowledge.
 
+## Commit messages
+
+- Use Conventional Commits prefixes for commit titles: `feat:`, `fix:`, `refactor:`, `docs:`, `style:`, `chore:`, `perf:`, `test:` (English, imperative, no trailing period).
+
 ## Implementation rules
 
 - Use CCC capabilities directly where available: wallet connector, signer, client, script metadata, transaction serialization and RPC.
