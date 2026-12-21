@@ -249,6 +249,10 @@ const zh = {
   'err.outputLost': '{kind} {hash} 的输出在手续费计算后丢失，已停止构造',
   'err.insufficient': '迁移后的 lock 占用与手续费超出了所选 cells 的空闲 capacity，还差 {amount} CKB。可以减少迁移范围，或先向源地址补充 CKB。',
   'err.rawModified': '钱包准备过程修改了交易内容。为保护资产安全，本次签名已停止；请重新生成交易并再次确认。',
+  'err.staleInputs': '自预览生成以来，{count} 个输入 cell 已在链上被消耗（可能是你在其他钱包或应用中操作过）。资产未受影响，请重新生成预览。',
+  'err.resolveFailed': '节点拒绝了这笔交易：部分输入 cell 已被消耗（可能你在其他钱包或应用中操作过）。资产未受影响，请重新生成预览后再签名。',
+  'err.rebuild': '重新生成预览',
+  'err.rawDetail': '原始错误',
   'err.noOmnilock': '当前钱包没有可推导的 Omnilock 地址',
 
   'excl.dao': 'DAO 存款需要两步提取，当前版本不迁移',
@@ -511,6 +515,10 @@ const en: Record<TranslationKey, string> = {
   'err.outputLost': 'Output for {kind} {hash} lost during fee calculation; construction stopped',
   'err.insufficient': 'Migrated lock occupancy plus fee exceeds the free capacity of selected cells by {amount} CKB. Reduce the migration scope or top up the source address first.',
   'err.rawModified': 'The wallet preparation step modified the transaction. Signing was aborted to protect your assets; rebuild and confirm again.',
+  'err.staleInputs': '{count} input cell(s) have been consumed on-chain since this preview was built (perhaps you transacted in another wallet or app). Your assets are untouched — rebuild the preview.',
+  'err.resolveFailed': 'The node rejected this transaction: some input cells were already consumed (perhaps you transacted in another wallet or app). Your assets are untouched — rebuild the preview and sign again.',
+  'err.rebuild': 'Rebuild preview',
+  'err.rawDetail': 'Raw error',
   'err.noOmnilock': 'No derivable Omnilock address for this wallet',
 
   'excl.dao': 'DAO deposits need a two-step withdrawal; not migrated in this version',

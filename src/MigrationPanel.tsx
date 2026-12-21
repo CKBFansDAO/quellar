@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { ccc } from '@ckb-ccc/connector-react';
 import type { MigrationPlan } from './lib/migration';
-import { buildMigrationPlan, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress } from './lib/migration';
+import { buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress } from './lib/migration';
 import { formatCkb, shortAddress, explorerTxUrl } from './lib/model';
 import { queryChainStatus, receiptFromPlan, upsertReceipt } from './lib/receipts';
 import { identifyLock } from './lib/nodeOverview';
@@ -21,6 +21,7 @@ function shortHash(hash: string): string {
 type CheckKey = 'ownership' | 'exchange' | 'wallet' | 'notQuantum';
 type TargetLock = { name: string; quantum?: boolean; unknown?: boolean };
 type TargetCheck = { status: 'invalid' | 'network' | 'same' } | { status: 'ok'; lock: TargetLock };
+type PanelError = { kind: 'stale'; count: number } | { kind: 'resolve'; raw: string } | { kind: 'generic'; raw: string };
 
 function TargetHelp() {
   useLang();
@@ -84,7 +85,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
   const [plan, setPlan] = useState<MigrationPlan | null>(null);
   const [planPreview, setPlanPreview] = useState(false);
   const [stage, setStage] = useState<MigrationStage>('idle');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<PanelError | null>(null);
   const [receipt, setReceipt] = useState<MigrationReceipt | null>(null);
   const [chainStatus, setChainStatus] = useState<ChainTxStatus | null>(null);
   const [copied, setCopied] = useState(false);
@@ -153,7 +154,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
     setPlan(null);
     setPlanPreview(false);
     setStage('idle');
-    setError('');
+    setError(null);
     setReceipt(null);
     setChainStatus(null);
     setCopied(false);
@@ -161,21 +162,21 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
 
   const fillOmnilock = async () => {
     if (!signer) return;
-    setError('');
+    setError(null);
     try {
       const address = await findSignerOmnilockAddress(signer);
       if (!address) throw new Error(t('err.noOmnilock'));
       setTargetInput(address);
       setTailConfirm('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError({ kind: 'generic', raw: err instanceof Error ? err.message : String(err) });
     }
   };
 
   const buildPlan = async () => {
     if (signer && controlsSource === null) return;
     setStage('building');
-    setError('');
+    setError(null);
     try {
       const canUseConnectedSigner = Boolean(signer && controlsSource);
       let constructionSigner = signer;
@@ -191,15 +192,23 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       setPlan(null);
       setPlanPreview(false);
       setStage('idle');
-      setError(err instanceof Error ? err.message : String(err));
+      setError({ kind: 'generic', raw: err instanceof Error ? err.message : String(err) });
     }
   };
 
   const signAndBroadcast = async () => {
     if (!signer || !plan || planPreview || !controlsSource) return;
-    setError('');
+    setError(null);
     try {
       setStage('signing');
+      const deadInputs = await countDeadInputs(signer.client, plan.tx);
+      if (deadInputs > 0) {
+        setError({ kind: 'stale', count: deadInputs });
+        setPlan(null);
+        setPlanPreview(false);
+        setStage('idle');
+        return;
+      }
       const unsignedBefore = plan.tx.clone();
       const signedTx = await signer.signTransaction(plan.tx.clone());
       if (!rawTransactionUnchanged(unsignedBefore, signedTx)) {
@@ -222,8 +231,16 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       setStage('sent');
       onMigrated();
     } catch (err) {
-      setStage(plan ? 'ready' : 'idle');
-      setError(err instanceof Error ? err.message : String(err));
+      const raw = err instanceof Error ? err.message : String(err);
+      const resolveFailed = /TransactionFailedToResolve|Resolve failed|DeadOutPoint|Unknown\(OutPoint/i.test(raw);
+      setError(resolveFailed ? { kind: 'resolve', raw } : { kind: 'generic', raw });
+      if (resolveFailed) {
+        setPlan(null);
+        setPlanPreview(false);
+        setStage('idle');
+      } else {
+        setStage(plan ? 'ready' : 'idle');
+      }
     }
   };
 
@@ -333,6 +350,18 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
             ? t('cta.needChecks', { count: checks.length - checkedCount })
             : previewMode ? t('cta.readyPreview') : t('cta.ready');
 
+  const errorNotice = error && (
+    <div className="notice danger">
+      <span className="notice-icon">!</span>
+      <div>
+        <strong>{t('migration.failed')}</strong>
+        <p>{error.kind === 'stale' ? t('err.staleInputs', { count: error.count }) : error.kind === 'resolve' ? t('err.resolveFailed') : error.raw}</p>
+        {error.kind !== 'generic' && <button type="button" className="button secondary small" onClick={() => { setError(null); void buildPlan(); }} disabled={busy}>{t('err.rebuild')}</button>}
+        {error.kind === 'resolve' && <small className="error-raw">{t('err.rawDetail')}: {error.raw}</small>}
+      </div>
+    </div>
+  );
+
   return (
     <section className="panel" id="migration">
       <div className="panel-head">
@@ -409,7 +438,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
           {!plan && !busy && <p className={`cta-hint ${canBuild ? 'ready' : ''}`} aria-live="polite">{ctaHint}</p>}
         </div>
 
-        {error && <div className="notice danger"><span className="notice-icon">!</span><div><strong>{t('migration.failed')}</strong><p>{error}</p></div></div>}
+        {!plan && errorNotice}
 
         {plan && (
           <div className="migration-plan">
@@ -526,6 +555,8 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
               <h4>Raw transaction</h4>
               <textarea readOnly value={plan.rawTransaction} rows={7} className="raw-tx" />
             </details>
+
+            {errorNotice}
 
             {stage !== 'sent' && !planPreview && <button className="button primary wide" onClick={signAndBroadcast} disabled={busy || !allChecked}>{stage === 'signing' ? t('sign.waiting') : stage === 'validating' ? t('sign.validating') : stage === 'broadcasting' ? t('sign.broadcasting') : t('sign.confirm')}</button>}
 

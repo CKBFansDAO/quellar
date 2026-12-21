@@ -109,6 +109,7 @@ code, .mono { font-family: var(--mono); }
 .page-title p { margin: 0; color: var(--muted); }
 .grid-2-wide { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, .8fr); gap: 22px; align-items: start; }
 .stack { display: grid; gap: 20px; align-content: start; }
+.stack > * { min-width: 0; }
 
 .panel {
   overflow: hidden;
@@ -206,8 +207,11 @@ code, .mono { font-family: var(--mono); }
 .notice.success { background: var(--success-soft); color: #24543d; }
 .notice.warning { background: var(--warning-soft); color: #68430e; }
 .notice-icon { display: grid; place-items: center; width: 21px; height: 21px; flex: none; border-radius: 50%; background: rgba(255,255,255,.58); color: var(--muted); font-size: 12px; font-weight: 800; }
+.notice > div { min-width: 0; }
 .notice strong { display: block; font-size: 13px; }
-.notice p { margin: 2px 0 0; color: inherit; opacity: .82; font-size: 12.5px; }
+.notice p { margin: 2px 0 0; color: inherit; opacity: .82; font-size: 12.5px; overflow-wrap: anywhere; }
+.notice .button { margin-top: 8px; }
+.error-raw { display: block; margin-top: 6px; font-size: 11px; opacity: .68; overflow-wrap: anywhere; }
 .check-list { display: grid; gap: 10px; }
 .check-item { display: flex; gap: 9px; align-items: flex-start; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .check-dot { display: grid; place-items: center; width: 19px; height: 19px; flex: none; border-radius: 50%; background: var(--success-soft); color: var(--success); font-size: 11px; font-weight: 800; }

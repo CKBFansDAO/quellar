@@ -597,6 +597,14 @@ export async function buildMigrationPlan(sourceAddress: string, targetAddress: s
   };
 }
 
+export async function countDeadInputs(client: ccc.Client, tx: ccc.Transaction): Promise<number> {
+  const results = await Promise.all(tx.inputs.map(async (input) => {
+    const live = await client.getCellLiveNoCache(input.previousOutput, false, true);
+    return live ? 0 : 1;
+  }));
+  return results.reduce<number>((sum, dead) => sum + dead, 0);
+}
+
 export function rawTransactionUnchanged(before: ccc.Transaction, after: ccc.Transaction): boolean {
   return ccc.hexFrom(before.rawToBytes()) === ccc.hexFrom(after.rawToBytes());
 }
