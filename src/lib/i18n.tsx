@@ -51,6 +51,7 @@ type Vars = Record<string, string | number | ReactNode>;
 const zh = {
   'brand.home': 'Quellar 首页',
   'meta.title': 'Quellar · CKB 资产总览与批量迁移',
+  'footer.openSource': '开源代码',
   'nav.main': '主导航',
   'nav.overview': '资产总览',
   'nav.migrate': '迁移资产',
@@ -312,6 +313,7 @@ export type TranslationKey = keyof typeof zh;
 const en: Record<TranslationKey, string> = {
   'brand.home': 'Quellar home',
   'meta.title': 'Quellar · CKB Asset Overview & Batch Migration',
+  'footer.openSource': 'Open source',
   'nav.main': 'Main navigation',
   'nav.overview': 'Overview',
   'nav.migrate': 'Migrate',
