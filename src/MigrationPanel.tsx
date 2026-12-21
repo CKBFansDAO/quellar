@@ -95,6 +95,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
   const [targetFocused, setTargetFocused] = useState(false);
   const targetLock = targetCheck?.status === 'ok' ? targetCheck.lock : null;
   const [acks, setAcks] = useState<Partial<Record<CheckKey, boolean>>>({});
+  const errorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -274,6 +275,12 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receipt?.txHash, chainStatus === 'committed' || chainStatus === 'rejected']);
 
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    return () => clearTimeout(timer);
+  }, [error]);
+
   const copyHash = async () => {
     if (!receipt) return;
     try {
@@ -351,7 +358,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
             : previewMode ? t('cta.readyPreview') : t('cta.ready');
 
   const errorNotice = error && (
-    <div className="notice danger">
+    <div className="notice danger" ref={errorRef}>
       <span className="notice-icon">!</span>
       <div>
         <strong>{t('migration.failed')}</strong>
