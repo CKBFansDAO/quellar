@@ -27,7 +27,7 @@
 | 标准 16-byte UDT（xUDT / sUDT） | ✅ 按数量守恒迁移 |
 | 可转移 mNFT | ✅ 逐项检查 configure/state |
 | Spore / DOB 与 cluster（V1 与 V2） | ✅ 含 cobuild actions；V2 witness 已链上验证 |
-| NervosDAO | 🔒 只读（两阶段提取，不在 MVP 内） |
+| NervosDAO | 🔒 只读（两阶段提取，当前版本暂不支持） |
 | DID / 身份资产 | 🔒 设计上只读 |
 | 源锁 | 当前连接钱包能控制的任意锁（已在 testnet 验证：PW Lock、旧版 Omnilock EVM、Secp256k1 Blake160、通过 Khie 抗量子账户签名的 SPHINCS+）。只读预览仅支持 PW Lock / Omnilock EVM；所有交易广播前必须通过节点 dry-run |
 
@@ -53,8 +53,11 @@ src/
   TxActivity.tsx      # 本地回执列表 + 链上状态跟踪
   lib/
     migration.ts      # 迁移引擎：分类、构造、守恒
+    model.ts          # 共享类型、格式化与浏览器链接
+    overview.ts       # 总览编排（CKBadger 优先，节点兜底）
     nodeOverview.ts   # 节点 RPC 兜底总览 + 锁识别
     ckbadger.ts       # CKBadger 展示索引
+    sphincs.ts        # SPHINCS+ 部署信息与锁识别（CCC 提供 KnownScript 前的过渡）
     receipts.ts       # 本地回执持久化 + 链上状态轮询
     i18n.tsx          # 中英双语词典（UI 不硬编码文案）
 docs/

@@ -27,7 +27,7 @@ A backend-free CKB asset overview and lock migration tool. Connect your wallet, 
 | Standard 16-byte UDT (xUDT / sUDT) | ✅ migrated with amount conservation |
 | Transferable mNFT | ✅ per-item configure/state checks |
 | Spore / DOB + clusters (V1 & V2) | ✅ with cobuild actions; V2 witness verified on-chain |
-| NervosDAO | 🔒 read-only (two-phase withdrawal, not in MVP) |
+| NervosDAO | 🔒 read-only (two-phase withdrawal; not supported in the current version) |
 | DID / identity assets | 🔒 read-only by design |
 | Source locks | Any lock the connected wallet controls (verified on testnet: PW Lock, legacy Omnilock EVM, Secp256k1 Blake160, SPHINCS+ via a Khie post-quantum account). Read-only preview is available for PW Lock / Omnilock EVM only; every transaction must pass a node dry-run before broadcast |
 
@@ -53,8 +53,11 @@ src/
   TxActivity.tsx      # local receipt list with live chain tracking
   lib/
     migration.ts      # migration engine: classification, construction, conservation
+    model.ts          # shared types, formatting and explorer links
+    overview.ts       # overview orchestration (CKBadger first, node fallback)
     nodeOverview.ts   # node-RPC fallback overview + lock identification
     ckbadger.ts       # CKBadger presentation indexing
+    sphincs.ts        # SPHINCS+ deployments & lock identification (until CCC ships KnownScript)
     receipts.ts       # local receipt persistence + chain status polling
     i18n.tsx          # bilingual zh/en dictionaries (no hard-coded UI strings)
 docs/
