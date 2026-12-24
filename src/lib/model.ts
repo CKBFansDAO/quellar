@@ -28,7 +28,8 @@ export interface OverviewData {
   /** 只读资产 cell 中超出最低占用的 capacity（如 DAO 存款本金）= total - free - occupied */
   protocolLocked: bigint;
   liveCellsCount: number;
-  pendingTxCount: number;
+  /** null = 数据源无法确认 pending 状态（节点兜底或索引缺字段），不能当作 0 */
+  pendingTxCount: number | null;
   assets: AssetGroup[];
   readonlyAssets: AssetGroup[];
   warnings: string[];

@@ -228,7 +228,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     occupiedCapacity: occupied,
     protocolLocked: total - free - occupied,
     liveCellsCount: cells.length,
-    pendingTxCount: 0,
+    pendingTxCount: null,
     assets,
     readonlyAssets,
     warnings: [t('assetdata.badgerDowngrade')],

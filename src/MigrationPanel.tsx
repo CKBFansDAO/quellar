@@ -69,10 +69,10 @@ function summarizeAssets(assets: AssetGroup[]): string {
   return t('checks.assetsMore', { names: names.slice(0, 3).join(getLang() === 'zh' ? '、' : ', '), count: names.length });
 }
 
-export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount = 0, assets = [], onMigrated }: {
+export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount = null, assets = [], onMigrated }: {
   sourceAddress: string;
   sourceLockName: string;
-  pendingTxCount?: number;
+  pendingTxCount?: number | null;
   assets?: AssetGroup[];
   onMigrated: () => void;
 }) {
@@ -197,19 +197,23 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
     }
   };
 
+  const inputsStillLive = async (liveClient: ccc.Client): Promise<boolean> => {
+    if (!plan) return false;
+    const deadInputs = await countDeadInputs(liveClient, plan.tx);
+    if (deadInputs === 0) return true;
+    setError({ kind: 'stale', count: deadInputs });
+    setPlan(null);
+    setPlanPreview(false);
+    setStage('idle');
+    return false;
+  };
+
   const signAndBroadcast = async () => {
     if (!signer || !plan || planPreview || !controlsSource) return;
     setError(null);
     try {
       setStage('signing');
-      const deadInputs = await countDeadInputs(signer.client, plan.tx);
-      if (deadInputs > 0) {
-        setError({ kind: 'stale', count: deadInputs });
-        setPlan(null);
-        setPlanPreview(false);
-        setStage('idle');
-        return;
-      }
+      if (!(await inputsStillLive(signer.client))) return;
       const unsignedBefore = plan.tx.clone();
       const signedTx = await signer.signTransaction(plan.tx.clone());
       if (!rawTransactionUnchanged(unsignedBefore, signedTx)) {
@@ -221,6 +225,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       const acceptedCycles = BigInt(await signer.client.sendTransactionDry(signedTx, validator));
 
       setStage('broadcasting');
+      if (!(await inputsStillLive(signer.client))) return;
       const hash = await signer.client.sendTransaction(signedTx, validator);
       const network = signer.client.addressPrefix === 'ckb' ? 'mainnet' : 'testnet';
       const { script: targetScript } = await ccc.Address.fromString(plan.targetAddress, signer.client);
@@ -307,8 +312,8 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
   const targetTail = targetInput.trim().slice(-6);
   const tailConfirmed = targetTail.length === 6 && tailConfirm.trim() === targetTail;
   const previewMode = !signer || controlsSource === false;
-  const sessionActive = Boolean(plan || receipt) || busy;
-  const blockedByPending = pendingTxCount > 0 && !sessionActive;
+  const blockedByPending = (pendingTxCount ?? 0) > 0 && !receipt;
+  const pendingUnknown = pendingTxCount === null && !receipt;
   const customAssets = assets.filter((asset) => asset.migratable && asset.kind !== 'ckb');
   const hasCustomAssets = customAssets.length > 0;
   const checks: Array<{ key: CheckKey; label: string; body: string; danger?: boolean }> = [];
@@ -384,7 +389,8 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
         {!signer && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.readonlyNotice.title')}</strong><p>{previewSigner ? t('migration.readonlyNotice.body') : t('err.previewUnsupported')}</p></div></div>}
         {signer && controlsSource === false && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.notControlled.title')}</strong><p>{previewSigner ? t('migration.notControlled.body') : t('err.previewUnsupported')}</p></div></div>}
         {sourceIsSphincs && <div className="notice"><span className="notice-icon">i</span><div><strong>{t('migration.sphincsSource.title')}</strong><p>{t('migration.sphincsSource.body')}</p></div></div>}
-        {blockedByPending && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.pendingNotice.title')}</strong><p>{t('migration.pendingNotice.body', { count: pendingTxCount })}</p></div></div>}
+        {blockedByPending && <div className="notice warning"><span className="notice-icon">!</span><div><strong>{t('migration.pendingNotice.title')}</strong><p>{t('migration.pendingNotice.body', { count: pendingTxCount ?? 0 })}</p></div></div>}
+        {pendingUnknown && <div className="notice"><span className="notice-icon">i</span><div><strong>{t('migration.pendingUnknown.title')}</strong><p>{t('migration.pendingUnknown.body')}</p></div></div>}
 
         <div className="field-label">
           <div className="field-head">
@@ -565,7 +571,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
 
             {errorNotice}
 
-            {stage !== 'sent' && !planPreview && <button className="button primary wide" onClick={signAndBroadcast} disabled={busy || !allChecked}>{stage === 'signing' ? t('sign.waiting') : stage === 'validating' ? t('sign.validating') : stage === 'broadcasting' ? t('sign.broadcasting') : t('sign.confirm')}</button>}
+            {stage !== 'sent' && !planPreview && <button className="button primary wide" onClick={signAndBroadcast} disabled={busy || !allChecked || blockedByPending}>{stage === 'signing' ? t('sign.waiting') : stage === 'validating' ? t('sign.validating') : stage === 'broadcasting' ? t('sign.broadcasting') : t('sign.confirm')}</button>}
 
             {stage === 'sent' && receipt && (
               <div className="exec-panel">
