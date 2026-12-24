@@ -98,6 +98,12 @@ function addGroup(map: Map<string, AssetGroup>, key: string, init: Omit<AssetGro
 }
 
 export type UdtScriptRef = { codeHash: string; hashType: string };
+export type ObjectVerifier = (outPoints: Array<{ txHash: string; index: number }>) => Promise<Map<string, ObjectVerdictLike | null | undefined>>;
+type ObjectVerdictLike = { migratable: true } | { migratable: false; label: string; reason: string };
+
+export function outPointKey(txHash: string, index: number): string {
+  return `${txHash}:${index}`;
+}
 
 function tokenGroups(cells: CellResponse[], udtScripts: UdtScriptRef[]): AssetGroup[] {
   const map = new Map<string, AssetGroup>();
@@ -148,18 +154,36 @@ function formatDecimal(raw: bigint, decimals: number): string {
   return fraction ? `${whole.toLocaleString('en-US')}.${fraction}` : whole.toLocaleString('en-US');
 }
 
-function objectGroups(cells: CellResponse[]): AssetGroup[] {
+function objectGroups(cells: CellResponse[], verdicts: Map<string, ObjectVerdictLike | null | undefined>): AssetGroup[] {
   const map = new Map<string, AssetGroup>();
   const itemCounts = new Map<string, number>();
+  const unverified = new Set<string>();
   for (const cell of cells) {
     const display = cell.display;
     const collectionId = display?.collectionId ?? display?.id ?? cell.typeScriptHash ?? 'unknown-object';
     const collectionName = display?.collectionName ?? display?.name ?? t('assetdata.unnamedObject');
-    itemCounts.set(collectionId, (itemCounts.get(collectionId) ?? 0) + 1);
     const standard = display?.standard ?? cell.typeCellType ?? 'object';
     const isMnft = standard === 'm-nft';
     const isSpore = standard === 'spore';
     const isKnownPending = !isMnft && !isSpore && standard !== 'unknown';
+    const verdict = isMnft || isSpore ? verdicts.get(outPointKey(cell.txHash, cell.outputIndex)) : undefined;
+    if (verdict && !verdict.migratable) {
+      const key = `${collectionId}:excluded:${verdict.reason}`;
+      itemCounts.set(key, (itemCounts.get(key) ?? 0) + 1);
+      addGroup(map, key, {
+        id: key,
+        kind: 'object',
+        name: `${collectionName} · ${verdict.label}`,
+        subtitle: `${standard} · object collection`,
+        migratable: false,
+        status: 'excluded',
+        reason: verdict.reason,
+        standard,
+      }, cell);
+      continue;
+    }
+    if ((isMnft || isSpore) && !verdict) unverified.add(collectionId);
+    itemCounts.set(collectionId, (itemCounts.get(collectionId) ?? 0) + 1);
     addGroup(map, collectionId, {
       id: collectionId,
       kind: 'object',
@@ -167,9 +191,16 @@ function objectGroups(cells: CellResponse[]): AssetGroup[] {
       subtitle: `${standard} · object collection`,
       migratable: isMnft || isSpore,
       status: isKnownPending ? 'pending' : undefined,
-      reason: isMnft ? t('assetdata.mnftCheck') : isSpore ? t('assetdata.sporeCheck') : isKnownPending ? t('assetdata.objectPending') : t('assetdata.unknownProtocol'),
+      reason: isKnownPending ? t('assetdata.objectPending') : isMnft || isSpore ? undefined : t('assetdata.unknownProtocol'),
       standard,
     }, cell);
+  }
+  for (const group of map.values()) {
+    if (!group.migratable) continue;
+    const isMnft = group.standard === 'm-nft';
+    group.reason = unverified.has(group.id)
+      ? (isMnft ? t('assetdata.mnftCheck') : t('assetdata.sporeCheck'))
+      : t('assetdata.objectVerified');
   }
   return [...map.values()].map((group) => ({
     ...group,
@@ -193,7 +224,7 @@ function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: stri
   }];
 }
 
-export async function fetchBadgerOverview(address: string, network: NetworkKey, udtScripts: UdtScriptRef[]): Promise<OverviewData> {
+export async function fetchBadgerOverview(address: string, network: NetworkKey, udtScripts: UdtScriptRef[], verifyObjects?: ObjectVerifier): Promise<OverviewData> {
   const root = API_ROOTS[network];
   const [summary, holdings, { cells, truncated }] = await Promise.all([
     fetchJson<AddressResponse>(`${root}/addresses/${encodeURIComponent(address)}`),
@@ -202,7 +233,12 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey, 
   ]);
 
   const token = tokenGroups(cells.filter((cell) => cell.class === 'token'), udtScripts);
-  const objects = objectGroups(cells.filter((cell) => cell.class === 'object'));
+  const objectCells = cells.filter((cell) => cell.class === 'object');
+  const verifiable = objectCells.filter((cell) => ['m-nft', 'spore'].includes(cell.display?.standard ?? cell.typeCellType ?? ''));
+  const verdicts = verifyObjects && verifiable.length
+    ? await verifyObjects(verifiable.map((cell) => ({ txHash: cell.txHash, index: cell.outputIndex }))).catch(() => new Map())
+    : new Map();
+  const objects = objectGroups(objectCells, verdicts);
   const plain = simpleGroup(
     cells.filter((cell) => cell.class === 'plain'),
     'ckb',

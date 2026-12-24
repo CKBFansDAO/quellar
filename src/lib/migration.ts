@@ -151,7 +151,7 @@ function addExcluded(map: Map<string, ExcludedCellsRow>, key: string, label: str
   }
 }
 
-function classifyMnftCell(cell: ccc.Cell, codeHash: string): { item?: MnftCellItem; excludedReason?: string } | null {
+export function classifyMnftCell(cell: ccc.Cell, codeHash: string): { item?: MnftCellItem; excludedReason?: string } | null {
   const type = cell.cellOutput.type;
   if (!type || type.codeHash !== codeHash || type.hashType !== 'type') return null;
 
@@ -595,6 +595,19 @@ export async function buildMigrationPlan(sourceAddress: string, targetAddress: s
     sporeRows,
     excludedRows: classified.excluded,
   };
+}
+
+export type ObjectVerdict = { migratable: true } | { migratable: false; label: string; reason: string };
+
+/** Same per-item rules as buildMigrationPlan, for showing accurate migratability in the overview. */
+export function classifyMigratableObject(cell: ccc.Cell, client: ccc.Client): ObjectVerdict | null {
+  const mnft = classifyMnftCell(cell, mnftScriptForClient(client).codeHash);
+  if (mnft?.item) return { migratable: true };
+  if (mnft?.excludedReason) return { migratable: false, label: t('excl.mnftUntransferable'), reason: mnft.excludedReason };
+  const spore = classifySporeCell(cell, client);
+  if (spore?.item) return { migratable: true };
+  if (spore?.excluded) return { migratable: false, label: spore.excluded.label, reason: spore.excluded.reason };
+  return null;
 }
 
 export async function countDeadInputs(client: ccc.Client, tx: ccc.Transaction): Promise<number> {

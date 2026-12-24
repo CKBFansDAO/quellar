@@ -1,7 +1,7 @@
 import { ccc } from '@ckb-ccc/connector-react';
 import type { AssetGroup, NetworkKey, OverviewData } from './model';
 import { hexByteLength } from './model';
-import { classifySporeCell, mnftScriptForClient } from './migration';
+import { classifyMnftCell, classifySporeCell, mnftScriptForClient } from './migration';
 import { t } from './i18n';
 import { isSphincsLock } from './sphincs';
 
@@ -132,7 +132,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
           : item.clusterId ? t('assetdata.dobCollection', { id: `${item.clusterId.slice(0, 12)}…` }) : t('assetdata.unclusteredDob'),
         subtitle: t('assetdata.sporeNode'),
         migratable: true,
-        reason: t('assetdata.sporeCheck'),
+        reason: t('assetdata.objectVerified'),
         standard: 'spore',
       }, capacity);
       free += capacity - cellOccupied;
@@ -152,20 +152,23 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
       continue;
     }
 
-    const mnft = mnftScriptForClient(client);
-    if (type.codeHash === mnft.codeHash && type.hashType === 'type' && hexByteLength(type.args) >= 24) {
+    const mnft = classifyMnftCell(cell, mnftScriptForClient(client).codeHash);
+    if (mnft) {
       const args = ccc.bytesFrom(type.args);
       const collectionId = ccc.hexFrom(args.slice(0, 24));
-      addCapacityGroup(objectMap, collectionId, {
-        id: collectionId,
+      const collectionName = t('assetdata.mnftCollection', { id: `${collectionId.slice(0, 12)}…` });
+      const key = mnft.item ? collectionId : `${collectionId}:excluded:${mnft.excludedReason}`;
+      addCapacityGroup(objectMap, key, {
+        id: key,
         kind: 'object',
-        name: t('assetdata.mnftCollection', { id: `${collectionId.slice(0, 12)}…` }),
+        name: mnft.item ? collectionName : `${collectionName} · ${t('excl.mnftUntransferable')}`,
         subtitle: t('assetdata.mnftNode'),
-        migratable: true,
-        reason: t('assetdata.mnftLockedExcluded'),
+        migratable: Boolean(mnft.item),
+        status: mnft.item ? undefined : 'excluded',
+        reason: mnft.item ? t('assetdata.objectVerified') : mnft.excludedReason,
         standard: 'm-nft',
       }, capacity);
-      free += capacity - cellOccupied;
+      if (mnft.item) free += capacity - cellOccupied;
       continue;
     }
 
