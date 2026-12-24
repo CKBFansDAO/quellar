@@ -381,6 +381,25 @@ export async function readonlySignerFor(client: ccc.Client, lock: ccc.Script): P
   return undefined;
 }
 
+/**
+ * Node defaults for outputs_validator differ by version (well_known_scripts_only vs passthrough), which made
+ * dry-run/broadcast acceptance of custom target locks node-dependent. Quellar validates the target itself
+ * (address parsing, lock identification, explicit user confirmations, assertTargetLockWellFormed), so it always
+ * submits with passthrough for consistent behaviour.
+ */
+export const MIGRATION_OUTPUTS_VALIDATOR: ccc.OutputsValidator = 'passthrough';
+
+/** Keeps the protective part of well_known_scripts_only: well-known secp256k1 locks must have valid args. */
+async function assertTargetLockWellFormed(client: ccc.Client, lock: ccc.Script): Promise<void> {
+  const [sighash, multisig] = await Promise.all([
+    client.getKnownScript(ccc.KnownScript.Secp256k1Blake160),
+    client.getKnownScript(ccc.KnownScript.Secp256k1Multisig),
+  ]);
+  const argsLength = hexByteLength(lock.args);
+  if (sameScriptType(lock, sighash) && argsLength !== 20) throw new Error(t('err.targetArgs'));
+  if (sameScriptType(lock, multisig) && argsLength !== 20 && argsLength !== 28) throw new Error(t('err.targetArgs'));
+}
+
 export async function buildMigrationPlan(sourceAddress: string, targetAddress: string, signer: ccc.Signer): Promise<MigrationPlan> {
   const client = signer.client;
   const source = await ccc.Address.fromString(sourceAddress, client);
@@ -388,6 +407,7 @@ export async function buildMigrationPlan(sourceAddress: string, targetAddress: s
   if (sameScript(source.script, target.script)) {
     throw new Error(t('err.sameLock'));
   }
+  await assertTargetLockWellFormed(client, target.script);
   if (!(await signerControlsAddress(signer, sourceAddress))) {
     throw new Error(t('err.notControlled'));
   }

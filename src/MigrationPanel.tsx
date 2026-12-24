@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { ccc } from '@ckb-ccc/connector-react';
 import type { MigrationPlan } from './lib/migration';
-import { buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress, witnessesOnlySigned } from './lib/migration';
+import { MIGRATION_OUTPUTS_VALIDATOR, buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress, witnessesOnlySigned } from './lib/migration';
 import { formatCkb, shortAddress, explorerTxUrl } from './lib/model';
 import { queryChainStatus, receiptFromPlan, upsertReceipt } from './lib/receipts';
 import { identifyLock } from './lib/nodeOverview';
-import { isSphincsLock, outputsValidatorFor } from './lib/sphincs';
+import { isSphincsLock } from './lib/sphincs';
 import { getLang, t, tp, useLang, locale } from './lib/i18n';
 import { SplitAmount } from './SplitAmount';
 import type { ChainTxStatus, MigrationReceipt } from './lib/receipts';
@@ -224,7 +224,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       }
 
       setStage('validating');
-      const validator = outputsValidatorFor(signer.client, signedTx);
+      const validator = MIGRATION_OUTPUTS_VALIDATOR;
       const acceptedCycles = BigInt(await signer.client.sendTransactionDry(signedTx, validator));
 
       setStage('broadcasting');

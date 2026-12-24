@@ -93,7 +93,7 @@ CKBadger 只是展示索引层，不是交易构造的可信来源。后续迁�
 - 签名：Khie（v0.9.1 起）的抗量子账户通过 CCC connector 内置的 Khie 配对（`SignerJsonRpc`）连接。`prepare_transaction` / `sign_transaction` 在钱包端由 `sphincsLock` signer 完成（加 cell dep、按参数集写入 witness 占位、`CKB_TX_MESSAGE_ALL` 签名）；Quellar 管线不变，签名后 raw transaction 不变保护照常生效。
 - 源地址：SPHINCS+ 可作为源锁，但不支持只读预览——地址 args 是公钥哈希，无法推导参数集与 witness 大小，必须连接控制该地址的钱包后生成。
 - 目标地址：识别为“抗量子锁（SPHINCS+）”，与未知锁一样要求额外勾选确认（PRD 7.2 第 3 条）。
-- 广播：输出含 SPHINCS+ lock 时，`sendTransactionDry` / `sendTransaction` 显式使用 `passthrough` outputs validator（部分节点默认 `well_known_scripts_only` 会拒绝自定义锁输出），其他交易保持节点默认策略。
+- 广播：`sendTransactionDry` / `sendTransaction` 一律显式使用 `passthrough` outputs validator（`MIGRATION_OUTPUTS_VALIDATOR`）。不同版本节点的默认策略不同（`well_known_scripts_only` 会拒绝 SPHINCS+、Omnilock 等自定义锁输出），显式指定可让 dry-run 与广播结果不依赖节点配置。目标地址的安全性由 Quellar 自身校验：地址解析、lock 识别、末尾 6 位核对、未知/非抗量子锁的显式确认，以及 `assertTargetLockWellFormed` 对 secp256k1 sighash/multisig 参数长度的检查（保留 `well_known_scripts_only` 中防止资产不可解锁的部分）。
 - 验收（2026-12，testnet，sha2-128s，headless：CCC 2.0 管线 + 通过字节序列化桥接 `@ckb-ccc/sphincs-lock` 私钥 signer，模拟 Khie JSON-RPC 往返）：SPHINCS+ → SPHINCS+ `0x2bb750280ab5da3ba671439594fb7ccdfa0024e5a677c4704d201fe80b21c93b`，反向 `0x490e52e8c15827fa93d95e375508eee421498243d1754abd2ae6e9c754be8d4a`；均签名后 raw 不变、dry-run 约 12M cycles、源地址清零。尚未用真机 Khie 走 UI 签名；含 SPHINCS+ 源的 UDT / mNFT / Spore（含 cobuild）迁移尚未单独上链验证。
 
 ## 验证命令

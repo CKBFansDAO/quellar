@@ -9,7 +9,3 @@ export function isSphincsLock(client: ccc.Client, lock: ccc.Script): boolean {
   const deployment = SPHINCS_DEPLOYMENTS[client.addressPrefix];
   return Boolean(deployment && lock.codeHash === deployment.codeHash && lock.hashType === deployment.hashType && ccc.bytesFrom(lock.args).length === 32);
 }
-
-export function outputsValidatorFor(client: ccc.Client, tx: ccc.Transaction): ccc.OutputsValidator | undefined {
-  return tx.outputs.some((output) => isSphincsLock(client, output.lock)) ? 'passthrough' : undefined;
-}

@@ -240,6 +240,7 @@ const zh = {
   'activity.excludedTitle': '当时未迁移的资产',
 
   'err.sameLock': '目标地址与源地址使用同一个 lock，无需迁移',
+  'err.targetArgs': '目标地址的 secp256k1 lock 参数长度不正确，资产迁入后将无法解锁。请检查地址。',
   'err.notControlled': '当前连接的钱包无法控制这个源地址，无法生成最终待签名交易',
   'err.tooManyCells': '当前地址超过 500 个 live cells；多交易拆分尚未开放，已停止以避免部分迁移',
   'err.nothingToMigrate': '这个地址没有目前支持迁移的资产（CKB、标准代币、Spore/DOB、可转移的 mNFT）',
@@ -512,6 +513,7 @@ const en: Record<TranslationKey, string> = {
   'activity.excludedTitle': 'Assets not migrated at the time',
 
   'err.sameLock': 'Target and source use the same lock; no migration needed',
+  'err.targetArgs': 'The target secp256k1 lock has malformed args; assets moved there could never be unlocked. Check the address.',
   'err.notControlled': 'The connected wallet cannot control this source address; cannot build the final transaction to sign',
   'err.tooManyCells': 'Address has more than 500 live cells; multi-transaction splitting is not yet open — stopped to avoid partial migration',
   'err.nothingToMigrate': 'This address has no assets that can be migrated yet (CKB, standard tokens, Spore/DOB, transferable mNFTs)',
