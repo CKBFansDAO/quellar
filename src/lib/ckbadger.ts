@@ -55,8 +55,10 @@ interface CellsResponse {
   nextCursor?: string | null;
 }
 
+const CKBADGER_TIMEOUT_MS = 15_000;
+
 async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(CKBADGER_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`CKBadger ${res.status}: ${url}`);
   return (await res.json()) as T;
 }

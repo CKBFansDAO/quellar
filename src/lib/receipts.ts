@@ -39,12 +39,39 @@ export interface MigrationReceipt {
 const STORAGE_KEY = 'quellar.receipts.v1';
 export const RECEIPTS_UPDATED_EVENT = 'quellar:receipts-updated';
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isCount = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+const isTime = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value) && value > 0;
+const isHash = (value: unknown): boolean => isString(value) && /^0x[0-9a-f]{64}$/i.test(value);
+const isBigIntString = (value: unknown): boolean => isString(value) && /^\d+$/.test(value);
+const isOptional = (value: unknown, check: (v: unknown) => boolean): boolean => value === undefined || check(value);
+
+/** localStorage can be corrupted or edited by extensions; drop entries that would crash rendering. */
+function isValidReceipt(value: unknown): value is MigrationReceipt {
+  if (!isObject(value)) return false;
+  const assets = value.assets;
+  return isHash(value.txHash) && isString(value.txDigest) && isString(value.network)
+    && isString(value.sourceAddress) && isString(value.targetAddress)
+    && isOptional(value.sourceLockName, isString) && isOptional(value.targetLockName, isString)
+    && isTime(value.broadcastAt) && isOptional(value.confirmedAt, isTime)
+    && ['broadcast', 'committed', 'rejected', 'unknown'].includes(value.status as string)
+    && isOptional(value.rejectReason, isString) && isOptional(value.cycles, isBigIntString)
+    && isBigIntString(value.fee) && isBigIntString(value.inputCapacity) && isBigIntString(value.outputCapacity)
+    && isCount(value.serializedBytes) && isCount(value.inputCount) && isCount(value.outputCount)
+    && isObject(assets)
+    && isCount(assets.tokenCount) && isCount(assets.mnftCount) && isCount(assets.sporeCount) && isCount(assets.clusterCount)
+    && isCount(assets.plainInputCount) && typeof assets.hasPlainOutput === 'boolean'
+    && Array.isArray(assets.tokenRows) && assets.tokenRows.every((row) => isObject(row) && isString(row.typeHash) && isString(row.standard) && isString(row.amount))
+    && Array.isArray(value.excluded) && value.excluded.every((row) => isObject(row) && isString(row.label) && isCount(row.count) && isBigIntString(row.capacity) && isString(row.reason));
+}
+
 function readAll(): MigrationReceipt[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isValidReceipt) : [];
   } catch {
     return [];
   }
