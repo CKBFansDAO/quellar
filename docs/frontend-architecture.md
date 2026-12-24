@@ -50,6 +50,7 @@ CKBadger 只是展示索引层，不是交易构造的可信来源。后续迁�
 - 已接入 Spore/DOB 与 cluster 转移：通过 `ccc.spore.getSporeScriptInfos` / `getClusterScriptInfos` 识别 V1/V2 spore 与 cluster type script，要求 type args 恰好 32 bytes id；spore/cluster data 必须能用 `@ckb-ccc/connector-react/advanced` 的 `sporeA.unpackToRawSporeData` / `unpackToRawClusterData` 解析，无法解析的明确排除以避免整笔交易被合约拒绝；DID 版本 spore 按身份资产只读排除；
 - spore/cluster 逐项复制 type script 和 output data，超出最小 occupied capacity 的容量释放进 plain CKB 输出；V2（cobuild 版本）逐项生成 `TransferSpore` / `TransferCluster` cobuild action，通过 `sporeA.prepareSporeTransaction` 走 CCC 标准路径注入 cobuild witness，再做 fee completion，保证 cobuild witness 字节计入手续费；
 - DAO、DID 身份资产、mNFT issuer/class cells、hashType 非常规部署的 UDT 和未知 typed cells 默认排除；协议级守恒规则未完成前不得迁出；
+- mNFT issuer/class cells 单独建模（`classifyMnftAuthorityCell`，code hash 取自 CKBadger script metadata 的 canonical type hash）：它们是发行权限资产而非藏品，普通 token 迁移不代表发行权限迁移，总览与迁移清单都明确显示为只读排除。CKBadger 对 issuer/class/token 都返回 `standard: "m-nft"`，因此总览会通过节点重新读取这些 cell 并用迁移引擎的规则逐项判定；
 - fee completion 禁止自动追加输入（`shouldAddInputs: false`），因为迁移范围是显式的；多余 capacity 合并进 plain CKB 输出；
 - 签名前展示的交易必须是最终送入 signer 的交易；签名后比较 raw transaction，若钱包准备过程有任何修改则停止并要求重新生成；
 - 已接入签名、节点 dry-run、广播的执行路径，并已在 testnet 完成端到端验收（见下文）；
@@ -60,8 +61,6 @@ CKBadger 只是展示索引层，不是交易构造的可信来源。后续迁�
 - 端到端验收已于 2025-12 在 testnet 完成：自建密钥经水龙头注资后，先广播 createSporeCluster（`0x24aabc23bc19c47b9544a7f8275f3cb10db90b71b8bf83e539bbb829fe34d1f3`）与 createSpore（`0x2b3a4778a254ed0f88bb3caa3ed66636f7c9e509a78c865c4212de3676b165a8`），再一笔迁移交易（`0x43aa917c83b94243a57abc110d15549d14f2fe4f44eb2fd4614209a716504db9`）将 plain CKB + V2 spore + V2 cluster 从 PW Lock 迁至 Omnilock；签名后 raw transaction 未变，节点 dry-run 接受（cycles 2054563），链上确认后源地址 0 cells、spore/cluster id 与 data 在目标 lock 下逐字节保留。cobuild 签名兼容性风险已消除；
 - 验收中修复的真实缺陷：源地址没有 plain 输入时，合并 plain 输出的 61+ CKB 最小占用无法被覆盖；现在无 plain 输入时不新建 plain 输出，多余 capacity 并入第一个资产输出；
 - 尚未用真实浏览器钱包（MetaMask/JoyID 等）走 UI 签名路径；headless 验证使用的是 SignerEvm 私钥子类。钱包侧 prepareTransaction 可能有额外行为，首次 UI 签名时仍需对照“签名后 raw 不变”保护逻辑观察；
-- 对 mNFT issuer/class cells 单独建模；普通 token 迁移不代表发行权限迁移；
-- 对 mNFT issuer/class cells 单独建模；普通 token 迁移不代表发行权限迁移；
 - 超过 500 cells 或交易体积/ cycles 超限时拆成尽可能少的交易；
 - 优先使用 CCC 已提供的交易、signer、cell dep、capacity、fee 与发送能力，不重复实现钱包连接、序列化和 RPC 基础层。
 

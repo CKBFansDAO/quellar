@@ -108,6 +108,8 @@ const MNFT_TRANSFER_AFTER_CLAIM_DISABLED = 0x20;
 const MNFT_SCRIPT = {
   mainnet: {
     codeHash: '0x2b24f0d644ccbdd77bbf86b27c8cca02efa0ad051e447c212636d9ee7acaaec9',
+    issuerCodeHash: '0x24b04faf80ded836efc05247778eec4ec02548dab6e2012c0107374aa3f68b81',
+    classCodeHash: '0xd51e6eaf48124c601f41abe173f1da550b4cbca9c6a166781906a287abbb3d9a',
     cellDep: {
       outPoint: {
         txHash: '0x5dce8acab1750d4790059f22284870216db086cb32ba118ee5e08b97dc21d471',
@@ -118,6 +120,8 @@ const MNFT_SCRIPT = {
   },
   testnet: {
     codeHash: '0xb1837b5ad01a88558731953062d1f5cb547adf89ece01e8934a9f0aeed2d959f',
+    issuerCodeHash: '0xb59879b6ea6fff985223117fa499ce84f8cfb028c4ffdfdf5d3ec19e905a11ed',
+    classCodeHash: '0x095b8c0b4e51a45f953acd1fcd1e39489f2675b4bc94e7af27bb38958790e3fc',
     cellDep: {
       outPoint: {
         txHash: '0xf11ccb6079c1a4b3d86abe2c574c5db8d2fd3505fdc1d5970b69b31864a4bd1c',
@@ -149,6 +153,16 @@ function addExcluded(map: Map<string, ExcludedCellsRow>, key: string, label: str
   } else {
     map.set(key, { label, count: 1, capacity, reason });
   }
+}
+
+/** mNFT issuer/class cells carry issuance rights, not a collectible; moving them is a different operation. */
+export function classifyMnftAuthorityCell(cell: ccc.Cell, client: ccc.Client): { key: string; label: string; reason: string } | null {
+  const type = cell.cellOutput.type;
+  if (!type || type.hashType !== 'type') return null;
+  const script = mnftScriptForClient(client);
+  if (type.codeHash === script.issuerCodeHash) return { key: 'mnft-issuer', label: t('excl.mnftIssuer'), reason: t('excl.mnftAuthority') };
+  if (type.codeHash === script.classCodeHash) return { key: 'mnft-class', label: t('excl.mnftClass'), reason: t('excl.mnftAuthority') };
+  return null;
 }
 
 export function classifyMnftCell(cell: ccc.Cell, codeHash: string): { item?: MnftCellItem; excludedReason?: string } | null {
@@ -307,6 +321,12 @@ async function classifyCells(client: ccc.Client, cells: ccc.Cell[]): Promise<Cla
       } else {
         unsupportedTokenData.push(cell);
       }
+      continue;
+    }
+
+    const authority = classifyMnftAuthorityCell(cell, client);
+    if (authority) {
+      addExcluded(excludedMap, authority.key, authority.label, authority.reason, cell);
       continue;
     }
 
@@ -621,6 +641,8 @@ export type ObjectVerdict = { migratable: true } | { migratable: false; label: s
 
 /** Same per-item rules as buildMigrationPlan, for showing accurate migratability in the overview. */
 export function classifyMigratableObject(cell: ccc.Cell, client: ccc.Client): ObjectVerdict | null {
+  const authority = classifyMnftAuthorityCell(cell, client);
+  if (authority) return { migratable: false, label: authority.label, reason: authority.reason };
   const mnft = classifyMnftCell(cell, mnftScriptForClient(client).codeHash);
   if (mnft?.item) return { migratable: true };
   if (mnft?.excludedReason) return { migratable: false, label: t('excl.mnftUntransferable'), reason: mnft.excludedReason };

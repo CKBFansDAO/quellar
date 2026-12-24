@@ -166,7 +166,10 @@ function objectGroups(cells: CellResponse[], verdicts: Map<string, ObjectVerdict
     const isMnft = standard === 'm-nft';
     const isSpore = standard === 'spore';
     const isKnownPending = !isMnft && !isSpore && standard !== 'unknown';
-    const verdict = isMnft || isSpore ? verdicts.get(outPointKey(cell.txHash, cell.outputIndex)) : undefined;
+    const rawVerdict = isMnft || isSpore ? verdicts.get(outPointKey(cell.txHash, cell.outputIndex)) : undefined;
+    const verdict: ObjectVerdictLike | undefined = rawVerdict === null
+      ? { migratable: false, label: t('excl.otherType'), reason: t('excl.otherProtocol') }
+      : rawVerdict;
     if (verdict && !verdict.migratable) {
       const key = `${collectionId}:excluded:${verdict.reason}`;
       itemCounts.set(key, (itemCounts.get(key) ?? 0) + 1);

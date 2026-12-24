@@ -1,7 +1,7 @@
 import { ccc } from '@ckb-ccc/connector-react';
 import type { AssetGroup, NetworkKey, OverviewData } from './model';
 import { hexByteLength } from './model';
-import { classifyMnftCell, classifySporeCell, mnftScriptForClient } from './migration';
+import { classifyMnftAuthorityCell, classifyMnftCell, classifySporeCell, mnftScriptForClient } from './migration';
 import { t } from './i18n';
 import { isSphincsLock } from './sphincs';
 
@@ -148,6 +148,21 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
         migratable: false,
         reason: excluded.reason,
         standard: 'spore',
+      }, capacity);
+      continue;
+    }
+
+    const authority = classifyMnftAuthorityCell(cell, client);
+    if (authority) {
+      addCapacityGroup(objectMap, authority.key, {
+        id: authority.key,
+        kind: 'identity',
+        name: authority.label,
+        subtitle: t('assetdata.mnftNode'),
+        migratable: false,
+        status: 'excluded',
+        reason: authority.reason,
+        standard: 'm-nft',
       }, capacity);
       continue;
     }
