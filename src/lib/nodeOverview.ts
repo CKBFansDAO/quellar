@@ -55,7 +55,10 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     cells.push(cell);
   }
 
-  const xudt = await client.getKnownScript(ccc.KnownScript.XUdt);
+  const [xudt, sudt] = await Promise.all([
+    client.getKnownScript(ccc.KnownScript.XUdt),
+    client.getKnownScript(ccc.KnownScript.SUdt),
+  ]);
   const dao = await client.getKnownScript(ccc.KnownScript.NervosDao);
   const lockInfo = await identifyLock(client, lock);
 
@@ -87,17 +90,26 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
       continue;
     }
 
-    if (type.codeHash === xudt.codeHash && type.hashType === xudt.hashType) {
+    const udtStandard = type.codeHash === xudt.codeHash && type.hashType === xudt.hashType
+      ? 'xudt'
+      : type.codeHash === sudt.codeHash && type.hashType === sudt.hashType ? 'sudt' : null;
+    if (udtStandard) {
       const id = type.hash();
+      const label = udtStandard === 'xudt' ? 'xUDT' : 'sUDT';
       addCapacityGroup(tokenMap, id, {
         id,
         kind: 'token',
-        name: `xUDT ${id.slice(0, 10)}…`,
-        subtitle: t('assetdata.xudtFallback'),
+        name: `${label} ${id.slice(0, 10)}…`,
+        subtitle: t('assetdata.udtFallback', { standard: label }),
         migratable: true,
-        standard: 'xudt',
+        standard: udtStandard,
       }, capacity);
-      tokenAmounts.set(id, (tokenAmounts.get(id) ?? 0n) + ccc.udtBalanceFrom(outputData));
+      if (hexByteLength(outputData) !== 16) {
+        Object.assign(tokenMap.get(id)!, { migratable: false, status: 'pending', reason: t('assetdata.udtExtPending') });
+      }
+      if (hexByteLength(outputData) >= 16) {
+        tokenAmounts.set(id, (tokenAmounts.get(id) ?? 0n) + ccc.udtBalanceFrom(outputData));
+      }
       free += capacity - cellOccupied;
       continue;
     }
