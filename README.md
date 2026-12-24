@@ -10,7 +10,7 @@ A backend-free CKB asset overview and lock migration tool. Connect your wallet, 
 
 - **Asset overview** — total/free/occupied capacity, xUDT & sUDT token balances, mNFT collections, Spore/DOB objects, and everything else that occupies your cells, clearly labeled as migratable, pending, or read-only.
 - **Multi-address wallets** — EVM wallets map to several CKB addresses (Omnilock, legacy Omnilock EVM, PW Lock). All of them are listed with balances; pick any as the migration source.
-- **Verifiable migration** — every migration transaction is fully constructed in your browser and displayed before signing: inputs, outputs, capacity balance equation (`in = out + fee`), per-asset conservation rows, cell deps, witness sizes, and the raw transaction. What you see is byte-identical to what the signer receives; if the wallet alters anything, signing aborts.
+- **Verifiable migration** — every migration transaction is fully constructed in your browser and displayed before signing: inputs, outputs, capacity balance equation (`in = out + fee`), per-asset conservation rows, cell deps, witness sizes, and the raw transaction. After signing, the raw transaction must be byte-identical to what you reviewed, and witnesses may only gain the lock signature — any other change (including cobuild actions or `input_type`/`output_type`) aborts before broadcast.
 - **Execution tracking** — after broadcast, the transaction is tracked live (tx pool → proposed → confirmed / rejected) and a persistent local receipt keeps the full record, including what was deliberately excluded and why.
 
 ## Safety model

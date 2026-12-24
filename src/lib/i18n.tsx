@@ -160,7 +160,7 @@ const zh = {
   'migration.failed': '迁移未执行',
   'migration.planPreview': '只读交易预览',
   'migration.planFinal': '待签名交易',
-  'migration.planRule': '展示内容必须与最终送入签名器的 raw transaction 完全一致',
+  'migration.planRule': '签名后 raw transaction 必须完全一致，witness 只允许写入签名',
   'migration.previewNotice.title': '此预览不能签名',
   'migration.previewNotice.body': '它使用从源 PW Lock / Omnilock（EVM）推导出的只读 EVM signer 计算 witness 占位、cell deps 与手续费。连接控制源地址的钱包后，必须重新生成交易再签名。',
   'plan.input': '输入',
@@ -255,6 +255,7 @@ const zh = {
   'err.resolveFailed': '节点拒绝了这笔交易：部分输入 cell 已被消耗（可能你在其他钱包或应用中操作过）。资产未受影响，请重新生成预览后再签名。',
   'err.rebuild': '重新生成预览',
   'err.rawDetail': '原始错误',
+  'err.witnessModified': '钱包在签名时修改了签名位以外的 witness 内容（例如 cobuild 迁移声明）。为保护资产安全，本次签名已停止，交易未广播。',
   'err.noOmnilock': '当前钱包没有可推导的 Omnilock 地址',
 
   'excl.dao': 'DAO 存款需要两步提取，当前版本不迁移',
@@ -428,7 +429,7 @@ const en: Record<TranslationKey, string> = {
   'migration.failed': 'Migration not executed',
   'migration.planPreview': 'Read-only transaction preview',
   'migration.planFinal': 'Transaction to sign',
-  'migration.planRule': 'What you see must exactly match the raw transaction sent to the signer',
+  'migration.planRule': 'After signing, the raw transaction must be identical and witnesses may only gain signatures',
   'migration.previewNotice.title': 'This preview cannot be signed',
   'migration.previewNotice.body': 'Witness placeholders, cell deps and fees were computed with a read-only EVM signer derived from the source PW Lock / Omnilock (EVM). Rebuild after connecting the controlling wallet.',
   'plan.input': 'Inputs',
@@ -523,6 +524,7 @@ const en: Record<TranslationKey, string> = {
   'err.resolveFailed': 'The node rejected this transaction: some input cells were already consumed (perhaps you transacted in another wallet or app). Your assets are untouched — rebuild the preview and sign again.',
   'err.rebuild': 'Rebuild preview',
   'err.rawDetail': 'Raw error',
+  'err.witnessModified': 'The wallet changed witness content beyond the signature slot (for example the cobuild migration action). Signing was aborted to protect your assets; nothing was broadcast.',
   'err.noOmnilock': 'No derivable Omnilock address for this wallet',
 
   'excl.dao': 'DAO deposits need a two-step withdrawal; not migrated in this version',

@@ -609,6 +609,36 @@ export function rawTransactionUnchanged(before: ccc.Transaction, after: ccc.Tran
   return ccc.hexFrom(before.rawToBytes()) === ccc.hexFrom(after.rawToBytes());
 }
 
+/**
+ * Signing may only fill the WitnessArgs.lock slot of the first witness of each input lock group.
+ * Every other witness (including cobuild witnesses) and every input_type/output_type must stay byte-identical.
+ */
+export function witnessesOnlySigned(before: ccc.Transaction, after: ccc.Transaction): boolean {
+  if (before.witnesses.length !== after.witnesses.length) return false;
+  const signatureSlots = new Set<number>();
+  const seenLocks = new Set<string>();
+  before.inputs.forEach((input, index) => {
+    const lock = input.cellOutput?.lock;
+    if (!lock) return;
+    const lockHash = lock.hash();
+    if (seenLocks.has(lockHash)) return;
+    seenLocks.add(lockHash);
+    signatureSlots.add(index);
+  });
+  return before.witnesses.every((witness, index) => {
+    const signed = after.witnesses[index];
+    if (witness === signed) return true;
+    if (!signatureSlots.has(index)) return false;
+    try {
+      const a = ccc.WitnessArgs.fromBytes(witness);
+      const b = ccc.WitnessArgs.fromBytes(signed);
+      return a.inputType === b.inputType && a.outputType === b.outputType;
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function formatPlanCkb(value: bigint): string {
   return `${formatCkb(value)} CKB`;
 }

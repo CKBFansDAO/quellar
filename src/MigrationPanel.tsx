@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { ccc } from '@ckb-ccc/connector-react';
 import type { MigrationPlan } from './lib/migration';
-import { buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress } from './lib/migration';
+import { buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress, witnessesOnlySigned } from './lib/migration';
 import { formatCkb, shortAddress, explorerTxUrl } from './lib/model';
 import { queryChainStatus, receiptFromPlan, upsertReceipt } from './lib/receipts';
 import { identifyLock } from './lib/nodeOverview';
@@ -218,6 +218,9 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       const signedTx = await signer.signTransaction(plan.tx.clone());
       if (!rawTransactionUnchanged(unsignedBefore, signedTx)) {
         throw new Error(t('err.rawModified'));
+      }
+      if (!witnessesOnlySigned(unsignedBefore, signedTx)) {
+        throw new Error(t('err.witnessModified'));
       }
 
       setStage('validating');
