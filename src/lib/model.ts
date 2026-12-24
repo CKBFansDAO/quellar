@@ -32,6 +32,8 @@ export interface OverviewData {
   pendingTxCount: number | null;
   assets: AssetGroup[];
   readonlyAssets: AssetGroup[];
+  /** 资产列表只覆盖了前 N 个 cell；统计数字来自完整索引 */
+  cellsTruncated: boolean;
   warnings: string[];
 }
 

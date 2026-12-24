@@ -165,6 +165,7 @@ code, .mono { font-family: var(--mono); }
 .stat small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
 
 .asset-list { display: grid; gap: 8px; padding: 14px 14px 16px; }
+.asset-notice { margin: 12px 22px 0; }
 .asset-row {
   display: grid;
   grid-template-columns: minmax(230px,1.6fr) minmax(120px,.9fr) 80px 86px;
@@ -245,6 +246,7 @@ code, .mono { font-family: var(--mono); }
   .wallet-address-list { padding: 0 14px 16px; }
   .stat-grid { padding: 0 14px 4px; }
   .asset-list { padding: 10px 8px 14px; }
+  .asset-notice { margin: 10px 14px 0; }
   .stat strong, .stat.lead strong { font-size: 15px; }
   .asset-row { grid-template-columns: minmax(0,1fr) auto; gap: 4px 10px; }
   .asset-cells { grid-column: 1; grid-row: 2; justify-self: start; align-self: center; margin-left: 41px; }

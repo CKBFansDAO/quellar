@@ -61,18 +61,26 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function fetchCells(root: string, address: string, maxCells = 500): Promise<CellResponse[]> {
+export const MAX_OVERVIEW_CELLS = 500;
+
+async function fetchCells(root: string, address: string, maxCells = MAX_OVERVIEW_CELLS): Promise<{ cells: CellResponse[]; truncated: boolean }> {
   const cells: CellResponse[] = [];
   let cursor: string | null = null;
-  while (cells.length < maxCells) {
+  let truncated = false;
+  while (true) {
     const params = new URLSearchParams({ limit: '100' });
     if (cursor) params.set('cursor', cursor);
     const page = await fetchJson<CellsResponse>(`${root}/addresses/${encodeURIComponent(address)}/cells?${params}`);
     cells.push(...page.data);
     if (!page.hasMore || !page.nextCursor) break;
+    if (cells.length >= maxCells) {
+      truncated = true;
+      break;
+    }
     cursor = page.nextCursor;
   }
-  return cells;
+  if (cells.length > maxCells) truncated = true;
+  return { cells: cells.slice(0, maxCells), truncated };
 }
 
 function capacityOf(cell: CellResponse): bigint {
@@ -187,7 +195,7 @@ function simpleGroup(cells: CellResponse[], kind: AssetGroup['kind'], name: stri
 
 export async function fetchBadgerOverview(address: string, network: NetworkKey, udtScripts: UdtScriptRef[]): Promise<OverviewData> {
   const root = API_ROOTS[network];
-  const [summary, holdings, cells] = await Promise.all([
+  const [summary, holdings, { cells, truncated }] = await Promise.all([
     fetchJson<AddressResponse>(`${root}/addresses/${encodeURIComponent(address)}`),
     fetchJson<HoldingsResponse>(`${root}/addresses/${encodeURIComponent(address)}/holdings`),
     fetchCells(root, address),
@@ -254,6 +262,7 @@ export async function fetchBadgerOverview(address: string, network: NetworkKey, 
     pendingTxCount: summary.pendingSummary?.txCount ?? null,
     assets: [...token, ...objects, ...plain],
     readonlyAssets: [...dao, ...identity, ...scripts, ...unknown],
-    warnings: [],
+    cellsTruncated: truncated,
+    warnings: truncated ? [t('assetdata.truncated', { max: MAX_OVERVIEW_CELLS })] : [],
   };
 }

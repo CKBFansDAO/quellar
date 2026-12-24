@@ -5,6 +5,7 @@ import { fetchOverview, networkFromClient } from './lib/overview';
 import { identifyLock } from './lib/nodeOverview';
 import { explorerAddressUrl, formatCkb, shortAddress } from './lib/model';
 import { MigrationPanel } from './MigrationPanel';
+import { MAX_OVERVIEW_CELLS } from './lib/ckbadger';
 import { setLang, t, useLang } from './lib/i18n';
 import { SplitAmount } from './SplitAmount';
 import { TxActivity } from './TxActivity';
@@ -309,6 +310,7 @@ export default function App() {
                 <p className="panel-sub"><span className="mono">{shortAddress(overview.address)}</span> · {overview.lockName}</p>
               </div>
               <StatGrid data={overview} />
+              {overview.cellsTruncated && <div className="notice warning asset-notice"><span className="notice-icon">!</span><div><strong>{t('assets.truncated.title', { max: MAX_OVERVIEW_CELLS })}</strong><p>{t('assets.truncated.body', { max: MAX_OVERVIEW_CELLS })}</p></div></div>}
               <div className="asset-list">
                 {overview.assets.map((asset) => <AssetRow key={asset.id} asset={asset} />)}
               </div>

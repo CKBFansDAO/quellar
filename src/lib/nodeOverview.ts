@@ -231,6 +231,7 @@ export async function fetchNodeOverview(address: string, client: ccc.Client, net
     pendingTxCount: null,
     assets,
     readonlyAssets,
+    cellsTruncated: false,
     warnings: [t('assetdata.badgerDowngrade')],
   };
 }
