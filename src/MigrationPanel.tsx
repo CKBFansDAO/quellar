@@ -2,12 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import { ccc } from '@ckb-ccc/connector-react';
 import type { MigrationPlan } from './lib/migration';
-import { MIGRATION_OUTPUTS_VALIDATOR, buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress, witnessesOnlySigned } from './lib/migration';
+import { MIGRATION_OUTPUTS_VALIDATOR, buildMigrationPlan, countDeadInputs, findSignerOmnilockAddress, formatPlanCkb, rawTransactionUnchanged, readonlySignerFor, signerControlsAddress, targetLockValidationError, witnessesOnlySigned } from './lib/migration';
 import { formatCkb, shortAddress, explorerTxUrl } from './lib/model';
 import { queryChainStatus, receiptFromPlan, upsertReceipt } from './lib/receipts';
 import { identifyLock } from './lib/nodeOverview';
 import { isSphincsLock } from './lib/sphincs';
-import { getLang, t, tp, useLang, locale } from './lib/i18n';
+import { getLang, t, tp, useLang, locale, type TranslationKey } from './lib/i18n';
 import { SplitAmount } from './SplitAmount';
 import type { ChainTxStatus, MigrationReceipt } from './lib/receipts';
 import type { AssetGroup } from './lib/model';
@@ -20,7 +20,7 @@ function shortHash(hash: string): string {
 
 type CheckKey = 'ownership' | 'exchange' | 'wallet' | 'notQuantum';
 type TargetLock = { name: string; quantum?: boolean; unknown?: boolean };
-type TargetCheck = { status: 'invalid' | 'network' | 'same' } | { status: 'ok'; lock: TargetLock };
+type TargetCheck = { status: 'invalid' | 'network' | 'same' } | { status: 'args'; error: TranslationKey } | { status: 'ok'; lock: TargetLock };
 type PanelError = { kind: 'stale'; count: number } | { kind: 'resolve'; raw: string } | { kind: 'generic'; raw: string };
 
 function TargetHelp() {
@@ -127,9 +127,14 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
       let next: TargetCheck;
       try {
         const [target, source] = await Promise.all([ccc.Address.fromString(input, client), ccc.Address.fromString(sourceAddress, client)]);
-        next = target.script.eq(source.script)
-          ? { status: 'same' }
-          : { status: 'ok', lock: await identifyLock(client, target.script).catch(() => ({ name: t('lock.unknown'), unknown: true })) };
+        if (target.script.eq(source.script)) {
+          next = { status: 'same' };
+        } else {
+          const error = await targetLockValidationError(client, target.script).catch(() => 'err.targetCheckFailed' as const);
+          next = error
+            ? { status: 'args', error }
+            : { status: 'ok', lock: await identifyLock(client, target.script).catch(() => ({ name: t('lock.unknown'), unknown: true })) };
+        }
       } catch {
         next = { status: 'invalid' };
       }
@@ -343,7 +348,7 @@ export function MigrationPanel({ sourceAddress, sourceLockName, pendingTxCount =
         tone: 'error',
         text: targetCheck.status === 'network'
           ? t('target.network', { other: network === 'mainnet' ? 'testnet' : 'mainnet', network })
-          : targetCheck.status === 'same' ? t('target.same') : t('target.invalid'),
+          : targetCheck.status === 'same' ? t('target.same') : targetCheck.status === 'args' ? t(targetCheck.error) : t('target.invalid'),
       }
     : targetLock
       ? targetLock.quantum

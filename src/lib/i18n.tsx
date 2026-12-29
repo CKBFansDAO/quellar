@@ -241,6 +241,11 @@ const zh = {
 
   'err.sameLock': '目标地址与源地址使用同一个 lock，无需迁移',
   'err.targetArgs': '目标地址的 secp256k1 lock 参数长度不正确，资产迁入后将无法解锁。请检查地址。',
+  'err.targetOmniLength': '目标 Omnilock 参数长度错误：身份字段或模式扩展字段缺失，或含多余字节。请重新获取目标地址。',
+  'err.targetOmniFlags': '目标 Omnilock 使用了未支持的模式标志，无法确认其安全性。请检查目标地址。',
+  'err.targetOmniAuth': '目标 Omnilock 使用了未支持的身份认证类型，无法确认其安全性。请检查目标地址。',
+  'err.targetOmniSince': '目标 Omnilock 的时间锁标志无效，正常解锁路径将无法满足。请检查目标地址。',
+  'err.targetCheckFailed': '无法校验目标锁参数。请重试或检查网络连接。',
   'err.notControlled': '当前连接的钱包无法控制这个源地址，无法生成最终待签名交易',
   'err.tooManyCells': '当前地址超过 500 个 live cells；多交易拆分尚未开放，已停止以避免部分迁移',
   'err.nothingToMigrate': '这个地址没有目前支持迁移的资产（CKB、标准代币、Spore/DOB、可转移的 mNFT）',
@@ -517,6 +522,11 @@ const en: Record<TranslationKey, string> = {
 
   'err.sameLock': 'Target and source use the same lock; no migration needed',
   'err.targetArgs': 'The target secp256k1 lock has malformed args; assets moved there could never be unlocked. Check the address.',
+  'err.targetOmniLength': 'The target Omnilock args have an invalid length: identity or mode fields are missing, or extra bytes are present. Obtain the target address again.',
+  'err.targetOmniFlags': 'The target Omnilock uses unsupported mode flags; its safety cannot be confirmed. Check the target address.',
+  'err.targetOmniAuth': 'The target Omnilock uses an unsupported authentication type; its safety cannot be confirmed. Check the target address.',
+  'err.targetOmniSince': 'The target Omnilock has invalid time-lock flags; the normal unlock path cannot satisfy them. Check the target address.',
+  'err.targetCheckFailed': 'Could not validate the target lock args. Retry or check your network connection.',
   'err.notControlled': 'The connected wallet cannot control this source address; cannot build the final transaction to sign',
   'err.tooManyCells': 'Address has more than 500 live cells; multi-transaction splitting is not yet open — stopped to avoid partial migration',
   'err.nothingToMigrate': 'This address has no assets that can be migrated yet (CKB, standard tokens, Spore/DOB, transferable mNFTs)',
