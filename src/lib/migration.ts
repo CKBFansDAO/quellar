@@ -1,5 +1,5 @@
 import { ccc } from '@ckb-ccc/connector-react';
-import { t } from './i18n';
+import { t, type TranslationKey } from './i18n';
 import { sporeA } from '@ckb-ccc/connector-react/advanced';
 import { formatCkb, hexByteLength } from './model';
 
@@ -409,15 +409,64 @@ export async function readonlySignerFor(client: ccc.Client, lock: ccc.Script): P
  */
 export const MIGRATION_OUTPUTS_VALIDATOR: ccc.OutputsValidator = 'passthrough';
 
-/** Keeps the protective part of well_known_scripts_only: well-known secp256k1 locks must have valid args. */
-async function assertTargetLockWellFormed(client: ccc.Client, lock: ccc.Script): Promise<void> {
-  const [sighash, multisig] = await Promise.all([
+/**
+ * RFC 0042 and deployed Omnilock source (cd764d, parse_args/ckb_verify_identity).
+ * Validate the layout, not ownership or the existence of external authorization cells.
+ * Reserved flags/identity schemes are deliberately unsupported even if an older
+ * contract happens to ignore them or a special witness could bypass identity.
+ */
+function omnilockArgsError(args: Uint8Array): TranslationKey | undefined {
+  if (args.length < 22) return 'err.targetOmniLength';
+
+  const auth = args[0];
+  const flags = args[21];
+  if ((flags & 0xf0) !== 0) return 'err.targetOmniFlags';
+
+  // auth (1 + 20 bytes) + mode flags (1 byte); extensions in mask order.
+  const adminLength = flags & 0x01 ? 32 : 0;
+  const acpLength = flags & 0x02 ? 2 : 0;
+  const sinceLength = flags & 0x04 ? 8 : 0;
+  const supplyLength = flags & 0x08 ? 32 : 0;
+  if (args.length !== 22 + adminLength + acpLength + sinceLength + supplyLength) {
+    return 'err.targetOmniLength';
+  }
+
+  // CKB, legacy EVM, EOS, Tron, BTC, DOGE, CKB multisig, displaying EVM,
+  // owner lock, exec, dynamic linking (see ckb_identity.h).
+  if (![0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x12, 0xfc, 0xfd, 0xfe].includes(auth)) {
+    return 'err.targetOmniAuth';
+  }
+
+  if (sinceLength) {
+    // Since is uint64 little-endian. Omnilock compares the top byte exactly
+    // against the spending input's since: reserved bits/metric 0b11 can
+    // never match a consensus-valid input since on the normal unlock path.
+    const sinceFlags = args[22 + adminLength + acpLength + 7];
+    if (![0x00, 0x20, 0x40, 0x80, 0xa0, 0xc0].includes(sinceFlags)) {
+      return 'err.targetOmniSince';
+    }
+  }
+  return undefined;
+}
+
+/** Shared by target-entry UI and the authoritative migration builder. Match both code hash and hash type. */
+export async function targetLockValidationError(client: ccc.Client, lock: ccc.Script): Promise<TranslationKey | undefined> {
+  const [sighash, multisig, omnilock] = await Promise.all([
     client.getKnownScript(ccc.KnownScript.Secp256k1Blake160),
     client.getKnownScript(ccc.KnownScript.Secp256k1Multisig),
+    client.getKnownScript(ccc.KnownScript.OmniLock),
   ]);
   const argsLength = hexByteLength(lock.args);
-  if (sameScriptType(lock, sighash) && argsLength !== 20) throw new Error(t('err.targetArgs'));
-  if (sameScriptType(lock, multisig) && argsLength !== 20 && argsLength !== 28) throw new Error(t('err.targetArgs'));
+  if (sameScriptType(lock, sighash) && argsLength !== 20) return 'err.targetArgs';
+  if (sameScriptType(lock, multisig) && argsLength !== 20 && argsLength !== 28) return 'err.targetArgs';
+  if (sameScriptType(lock, omnilock)) return omnilockArgsError(ccc.bytesFrom(lock.args));
+  // Other locks retain the existing unknown/custom lock handling.
+  return undefined;
+}
+
+async function assertTargetLockWellFormed(client: ccc.Client, lock: ccc.Script): Promise<void> {
+  const error = await targetLockValidationError(client, lock);
+  if (error) throw new Error(t(error));
 }
 
 export async function buildMigrationPlan(sourceAddress: string, targetAddress: string, signer: ccc.Signer): Promise<MigrationPlan> {
